@@ -4,6 +4,8 @@ param(
   [string]$OutputDirectory = (Join-Path $PSScriptRoot "..\audio\voice")
 )
 
+# Legacy SAPI fallback for fully offline machines. The default build uses
+# synthesize_voice_edge.py (zh-CN-XiaoxiaoNeural) for a natural promo voice.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Speech
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null

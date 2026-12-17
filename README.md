@@ -129,8 +129,8 @@ community/zh-cn-toolkit/
 B 站风格宣传片同样由代码生成，不使用屏幕录制：
 
 - HTML / CSS / JavaScript 动效逐帧渲染；
-- Windows 离线中文语音合成；
-- 程序原创合成背景音乐、转场与混响；
+- Microsoft Edge 神经网络中文语音“晓晓”，逐场景自动调速并同步字幕；
+- 程序原创 100 BPM 暖色电影感电子配乐、轻量转场与旁白自动压低；
 - FFmpeg 编码 H.264 / AAC。
 
 源码与复现步骤见 [promo-video/README.md](promo-video/README.md)。
@@ -140,6 +140,7 @@ B 站风格宣传片同样由代码生成，不使用屏幕录制：
 - `promo-video/交付/B站发布文案.md`
 - `promo-video/交付/字幕.srt`
 - `promo-video/交付/封面_B站16比9.png`
+- `promo-video/交付/宣传片音频试听_新版.mp3`
 - 完整 MP4 成片在具备 FFmpeg 的环境运行 `promo-video/src/build.ps1` 生成，并作为本仓库 GitHub Release 附件提供（如已发布）。
 
 ## 下载发布版
@@ -148,7 +149,7 @@ B 站风格宣传片同样由代码生成，不使用屏幕录制：
 
 - **`DeadlockModManager-OneClick-ZH-CN.exe`**：一键汉化工具，包含增强版资源与恢复官方原版功能，普通 Windows 用户推荐直接使用。
 - **`DeadlockModManager-2.3.0-zh-CN.exe`**：已构建的简体中文增强版桌面端主程序。
-- **`DeadlockModManager-Promo-1080P.mp4`、`Bilibili-Cover-16x9.png`、`Bilibili-Subtitles.srt`、`Bilibili-Post.md`**：B 站宣传片、封面、字幕与发布文案。
+- **`DeadlockModManager-Promo-1080P.mp4`、`DeadlockModManager-Audio-Preview-v2.mp3`、`Bilibili-Cover-16x9.png`、`Bilibili-Subtitles.srt`、`Bilibili-Post.md`**：B 站宣传片新版音轨、单独音频试听、封面、字幕与发布文案。
 - **SHA256SUMS.txt**：发布附件完整性校验值。
 
 发布版是未签名的非官方构建，Windows 可能提示“未知发布者”。请只从本仓库 Releases 下载，并在运行前核对 `SHA256SUMS.txt`。完整源码始终在本仓库中公开。

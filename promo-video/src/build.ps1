@@ -1,5 +1,6 @@
 param(
   [string]$FFmpegPath = "",
+  [string]$TtsProxy = "",
   [switch]$SkipFrames,
   [switch]$SkipVideo,
   [switch]$SkipAudio
@@ -12,7 +13,7 @@ $repoRoot = Split-Path -Parent $promoRoot
 Set-Location $repoRoot
 
 $node = (Get-Command node -ErrorAction Stop).Source
-$pwsh = (Get-Command pwsh -ErrorAction Stop).Source
+$python = (Get-Command python -ErrorAction Stop).Source
 $timeline = Get-Content -Raw -Encoding UTF8 (Join-Path $srcDir "timeline.json") | ConvertFrom-Json
 $totalFrames = [int][Math]::Round([double]$timeline.totalDuration * [int]$timeline.fps)
 $deliveryDir = Join-Path $promoRoot "交付"
@@ -20,8 +21,16 @@ $framesDir = Join-Path $promoRoot "frames"
 New-Item -ItemType Directory -Force -Path $deliveryDir, $framesDir | Out-Null
 
 if (-not $SkipAudio) {
-  Write-Host "[1/5] 合成离线中文旁白…" -ForegroundColor Cyan
-  & $pwsh -NoProfile -File (Join-Path $srcDir "synthesize-voice.ps1")
+  Write-Host "[1/5] 合成 Microsoft Edge 神经网络中文旁白…" -ForegroundColor Cyan
+  $ttsArgs = @(
+    (Join-Path $srcDir "synthesize_voice_edge.py"),
+    "--voice", "zh-CN-XiaoxiaoNeural",
+    "--rate", "15",
+    "--pitch", "0"
+  )
+  if ($TtsProxy) { $ttsArgs += @("--proxy", $TtsProxy) }
+  if ($FFmpegPath) { $ttsArgs += @("--ffmpeg", $FFmpegPath) }
+  & $python @ttsArgs
   if ($LASTEXITCODE -ne 0) { throw "Voice synthesis failed" }
 
   Write-Host "[2/5] 合成原创背景音乐、混音并生成字幕…" -ForegroundColor Cyan
@@ -85,7 +94,7 @@ if (-not $SkipVideo) {
   }
   Write-Host "[4/5] 编码 H.264 / AAC 成片…" -ForegroundColor Cyan
   $output = Join-Path $deliveryDir "Deadlock一键汉化工具_B站宣传片_1080P.mp4"
-  $filter = "[1:a]highpass=f=60,loudnorm=I=-14:TP=-1.5:LRA=7:linear=true,aresample=48000[a]"
+  $filter = "[1:a]highpass=f=70,equalizer=f=260:t=q:w=0.9:g=-1.0,equalizer=f=3000:t=q:w=0.9:g=1.2,equalizer=f=9000:t=q:w=0.8:g=0.7,loudnorm=I=-14:TP=-1.5:LRA=7:linear=true,aresample=48000,alimiter=limit=0.92:attack=5:release=50[a]"
   & $FFmpegPath -y -hide_banner -loglevel warning -stats -stats_period 10 `
     -framerate 30 -start_number 0 -i (Join-Path $framesDir "frame-%05d.jpg") `
     -i (Join-Path $promoRoot "audio\mix.wav") `
@@ -93,7 +102,7 @@ if (-not $SkipVideo) {
     -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -profile:v high -level 4.2 `
     -r 30 -g 60 -bf 2 -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest `
     -metadata "title=Deadlock Mod Manager 一键汉化工具 · 1080P 宣传片" `
-    -metadata "comment=Code-rendered motion graphics for Bilibili; original procedural score and offline narration." `
+    -metadata "comment=Code-rendered motion graphics for Bilibili; original procedural score and neural Mandarin narration." `
     $output
   if ($LASTEXITCODE -ne 0) { throw "FFmpeg encode failed" }
 }
