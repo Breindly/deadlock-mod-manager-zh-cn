@@ -3,6 +3,7 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE.md)
 [![Upstream](https://img.shields.io/badge/Upstream-deadlock--mod--manager-181717?logo=github)](https://github.com/deadlock-mod-manager/deadlock-mod-manager)
 [![Version](https://img.shields.io/badge/Version-2.3.0-4f7cff.svg)](#)
+[![Release](https://img.shields.io/github/v/release/Breindly/deadlock-mod-manager-zh-cn?display_name=tag&color=35e5ff)](https://github.com/Breindly/deadlock-mod-manager-zh-cn/releases/latest)
 
 > [!IMPORTANT]
 > **这是非官方社区增强分支，不是 Deadlock Mod Manager 官方发行版。**
@@ -140,6 +141,17 @@ B 站风格宣传片同样由代码生成，不使用屏幕录制：
 - `promo-video/交付/字幕.srt`
 - `promo-video/交付/封面_B站16比9.png`
 - 完整 MP4 成片在具备 FFmpeg 的环境运行 `promo-video/src/build.ps1` 生成，并作为本仓库 GitHub Release 附件提供（如已发布）。
+
+## 下载发布版
+
+前往 **[GitHub Releases](https://github.com/Breindly/deadlock-mod-manager-zh-cn/releases/latest)** 下载：
+
+- **DeadlockModManager 一键汉化工具 EXE**：包含增强版资源与恢复官方原版功能，普通 Windows 用户推荐直接使用。
+- **Deadlock Mod Manager 2.3.0 简体中文增强版 EXE**：已构建的桌面端主程序。
+- **B 站宣传片 1080P MP4、封面、字幕与发布文案**。
+- **SHA256SUMS.txt**：发布附件完整性校验值。
+
+发布版是未签名的非官方构建，Windows 可能提示“未知发布者”。请只从本仓库 Releases 下载，并在运行前核对 `SHA256SUMS.txt`。完整源码始终在本仓库中公开。
 
 ## 从源码运行
 
