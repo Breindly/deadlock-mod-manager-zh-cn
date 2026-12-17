@@ -146,9 +146,9 @@ B 站风格宣传片同样由代码生成，不使用屏幕录制：
 
 前往 **[GitHub Releases](https://github.com/Breindly/deadlock-mod-manager-zh-cn/releases/latest)** 下载：
 
-- **DeadlockModManager 一键汉化工具 EXE**：包含增强版资源与恢复官方原版功能，普通 Windows 用户推荐直接使用。
-- **Deadlock Mod Manager 2.3.0 简体中文增强版 EXE**：已构建的桌面端主程序。
-- **B 站宣传片 1080P MP4、封面、字幕与发布文案**。
+- **`DeadlockModManager-OneClick-ZH-CN.exe`**：一键汉化工具，包含增强版资源与恢复官方原版功能，普通 Windows 用户推荐直接使用。
+- **`DeadlockModManager-2.3.0-zh-CN.exe`**：已构建的简体中文增强版桌面端主程序。
+- **`DeadlockModManager-Promo-1080P.mp4`、`Bilibili-Cover-16x9.png`、`Bilibili-Subtitles.srt`、`Bilibili-Post.md`**：B 站宣传片、封面、字幕与发布文案。
 - **SHA256SUMS.txt**：发布附件完整性校验值。
 
 发布版是未签名的非官方构建，Windows 可能提示“未知发布者”。请只从本仓库 Releases 下载，并在运行前核对 `SHA256SUMS.txt`。完整源码始终在本仓库中公开。
