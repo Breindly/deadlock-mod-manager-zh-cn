@@ -1,0 +1,599 @@
+---
+title: Development Setup
+description: Set up your development environment for contributing to Deadlock Mod Manager
+---
+
+import { Card, Cards } from "fumadocs-ui/components/card";
+import { Callout } from "fumadocs-ui/components/callout";
+
+# Development Setup
+
+This guide will help you set up your development environment to contribute to Deadlock Mod Manager. The project is a monorepo built with modern tools and technologies.
+
+<Callout type='info' title='Linux Users: Try Nix!'>
+  If you're on Linux, we highly recommend using our [Nix development
+  environment](/developer-docs/nix-development) for a fully reproducible setup
+  with zero configuration. All dependencies are automatically managed!
+</Callout>
+
+## Prerequisites
+
+Before you begin, ensure you have the following tools installed:
+
+### Required Tools
+
+#### Node.js (>= 24.22.1)
+
+Download from [nodejs.org](https://nodejs.org/) or use a version manager:
+
+```bash
+# Using nvm (recommended)
+nvm install 24
+nvm use 24
+
+# Using fnm
+fnm install 24
+fnm use 24
+```
+
+#### pnpm (>= 11.18.0)
+
+The repository pins its pnpm version in `package.json`. Enable Corepack so the pinned version is used automatically:
+
+```bash
+corepack enable
+
+# Or install pnpm globally
+npm install -g pnpm
+
+# Verify installation
+pnpm --version
+```
+
+#### Bun (>= 1.4.4)
+
+Used for tests, repository scripts, and the API service:
+
+```bash
+# Linux
+curl -fsSL https://bun.sh/install | bash
+
+# Windows (PowerShell)
+powershell -c "irm bun.sh/install.ps1 | iex"
+
+# Verify installation
+bun --version
+```
+
+#### Rust (Latest Stable)
+
+Required for the Tauri desktop application:
+
+```bash
+# Install rustup (Rust installer)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+
+# Windows: Download from https://rustup.rs/
+# Follow the installation prompts
+
+# Verify installation
+rustc --version
+cargo --version
+```
+
+#### Docker
+
+For local database development:
+
+- **Windows**: [Docker Desktop](https://www.docker.com/products/docker-desktop)
+- **Linux**: [Docker Engine](https://docs.docker.com/engine/install/)
+
+```bash
+# Verify installation
+docker --version
+docker compose --version
+```
+
+### Platform-Specific Requirements
+
+#### Windows
+
+- **Visual Studio Build Tools** or **Visual Studio Community** with C++ support
+- **Windows 10 SDK** (automatically installed with VS Build Tools)
+
+#### Linux
+
+Install system dependencies:
+
+```bash
+# Ubuntu/Debian
+sudo apt update
+sudo apt install -y \
+    libwebkit2gtk-4.1-dev \
+    libappindicator3-dev \
+    librsvg2-dev \
+    patchelf \
+    build-essential \
+    curl \
+    wget \
+    file \
+    libssl-dev \
+    libgtk-3-dev \
+    libayatana-appindicator3-dev
+
+# Arch Linux
+sudo pacman -S \
+    webkit2gtk-4.1 \
+    gtk3 \
+    librsvg \
+    base-devel \
+    curl \
+    wget \
+    file \
+    openssl \
+    appmenu-gtk-module \
+    gtk3-print-backends \
+    libappindicator-gtk3
+
+# Fedora
+sudo dnf install -y \
+    webkit2gtk4.1-devel \
+    gtk3-devel \
+    librsvg2-devel \
+    openssl-devel \
+    curl \
+    wget \
+    file \
+    libappindicator-gtk3-devel
+```
+
+## Project Setup
+
+### 1. Fork and Clone
+
+1. **Fork the repository** on GitHub: [deadlock-mod-manager](https://github.com/deadlock-mod-manager/deadlock-mod-manager)
+
+2. **Clone your fork**:
+
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/deadlock-mod-manager.git
+   cd deadlock-mod-manager
+   ```
+
+### 2. Install Dependencies
+
+Install all project dependencies:
+
+```bash
+# Install all dependencies for the monorepo
+pnpm install
+
+# This will install dependencies for all packages and apps
+```
+
+<Callout type='info' title='Installation Time'>
+  The first installation may take 5-10 minutes as it needs to download and
+  compile Rust dependencies for Tauri.
+</Callout>
+
+### 3. Environment Configuration
+
+Copy the example environment file and configure it:
+
+```bash
+# Copy the example environment file
+cp env.example .env
+
+# Edit the file with your preferred editor
+cursor .env # Cursor
+code .env   # VS Code
+nano .env   # Terminal editor
+```
+
+**Required Environment Variables:**
+
+```bash
+# Database configuration
+DATABASE_URL=postgresql://turborepo:123456789@localhost:5435/turborepo
+NODE_ENV=development
+
+# Optional services (can be left empty for basic development)
+REDIS_URL=redis://localhost:6379
+SENTRY_DSN=your_sentry_dsn_here # you can put whatever text you want here
+
+# API configuration (optional)
+PORT=3001
+HOST=localhost
+```
+
+### 4. Database Setup
+
+<Callout type='info' title='Prefer managed Postgres?'>
+  <a href='https://neon.com/?utm_source=deadlock-mod-manager&utm_medium=docs'>
+    <img
+      src='https://neon.com/brand/neon-logo-dark-color.svg'
+      alt='Neon'
+      height='32'
+      style={{ height: 32 }}
+    />
+  </a>
+
+For self-hosted deployments, or if you'd rather not run Postgres locally, we
+recommend
+[Neon](https://neon.com/?utm_source=deadlock-mod-manager&utm_medium=docs):
+serverless Postgres with a generous free tier and a proud sponsor of this
+project. Point `DATABASE_URL` at your Neon connection string and skip the
+Docker step below.
+
+</Callout>
+
+Start the development database using Docker:
+
+```bash
+# Start PostgreSQL and Redis containers
+docker compose up -d
+
+# Verify containers are running
+docker compose ps
+```
+
+Apply the database schema:
+
+```bash
+# Push the database schema
+pnpm db:push
+
+# Optional: Seed with initial data
+pnpm db:seed
+```
+
+### 5. Build VPK Analyzer
+
+```bash
+# Analyzer is needed for local API
+pnpm vpk-parser:build
+```
+
+### 6. Verify Installation
+
+Test that everything is working:
+
+```bash
+# Run type checking
+pnpm check-types
+
+# Run linting
+pnpm lint
+
+# Build all packages (this may take a while first time)
+pnpm build
+```
+
+## Development Commands
+
+### Core Commands
+
+| Command                  | Description                                         |
+| ------------------------ | --------------------------------------------------- |
+| `pnpm dev`               | Start desktop app development (default)             |
+| `pnpm desktop:dev`       | Start desktop app development                       |
+| `pnpm api:dev`           | Start API server development                        |
+| `pnpm www:dev`           | Start web app development                           |
+| `pnpm docs:dev`          | Start documentation development                     |
+| `pnpm impeccable`        | Run the Impeccable CLI                              |
+| `pnpm impeccable:detect` | Scan the desktop UI source for design anti-patterns |
+
+### Quality Assurance
+
+| Command            | Description                      |
+| ------------------ | -------------------------------- |
+| `pnpm lint`        | Run linting with Biome           |
+| `pnpm lint:fix`    | Fix linting issues automatically |
+| `pnpm format`      | Format code with Biome           |
+| `pnpm check-types` | Run TypeScript type checking     |
+
+### Database Commands
+
+| Command           | Description                     |
+| ----------------- | ------------------------------- |
+| `pnpm db:push`    | Push schema changes to database |
+| `pnpm db:seed`    | Seed database with initial data |
+| `pnpm db:migrate` | Run migrations                  |
+| `pnpm generate`   | Generate database migrations    |
+
+### Build Commands
+
+| Command                          | Description                         |
+| -------------------------------- | ----------------------------------- |
+| `pnpm build`                     | Build all packages and applications |
+| `pnpm --filter desktop build`    | Build only desktop application      |
+| `pnpm --filter api build`        | Build only API server               |
+| `pnpm --filter vpk-parser build` | Build VPK analyzer                  |
+
+## Development Workflow
+
+### 1. Starting Development
+
+For **desktop app development** (most common):
+
+```bash
+# Start the API server (in one terminal)
+pnpm api:dev
+
+# Start the desktop app (in another terminal)
+pnpm desktop:dev
+```
+
+Impeccable is installed as a repository-local skill in `.agents/skills/impeccable`
+with project context in `.agents/context`. Run `pnpm impeccable:detect` for a fast
+static pass over the desktop UI.
+
+For **web development**:
+
+```bash
+# Start the web app
+pnpm www:dev
+```
+
+For **documentation development**:
+
+```bash
+# Start the docs site
+pnpm docs:dev
+```
+
+### 2. Making Changes
+
+1. **Create a feature branch**:
+
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+
+2. **Make your changes** following the [coding style guidelines](/tech-guide/contributing)
+
+3. **Test your changes**:
+
+   ```bash
+   pnpm lint:Fix
+   pnpm format:Fix
+   pnpm check-types
+   pnpm test  # If tests exist for your changes
+   ```
+
+4. **Commit your changes**:
+   ```bash
+   git add .
+   git commit -m "feat: add your feature description"
+   ```
+
+### 3. Staying Updated
+
+Keep your fork synchronized with the upstream repository:
+
+```bash
+# Fetch latest changes
+git fetch upstream
+
+# Merge upstream changes into your main branch
+git checkout main
+git merge upstream/main
+
+# Push updates to your fork
+git push origin main
+```
+
+## IDE Configuration
+
+### Cursor / VS Code (Recommended)
+
+The project includes VS Code configuration with recommended extensions:
+
+1. **Install recommended extensions** when prompted
+2. **Enable format on save** (already configured in workspace settings)
+3. **Use the integrated terminal** for running commands
+
+**Recommended Extensions:**
+
+- Rust Analyzer
+- Tauri
+- TypeScript and JavaScript Language Features
+- Tailwind CSS IntelliSense
+- Biome (for linting/formatting)
+
+### Other IDEs
+
+The project should work with any IDE that supports:
+
+- TypeScript/JavaScript
+- Rust
+- EditorConfig
+- Biome
+
+## CEF (Chromium Embedded Framework) Development
+
+The desktop app supports an optional CEF runtime as an alternative to the system WebView (Wry). CEF builds use Tauri's `feat/cef` branch, pinned to the `tauri-cef-v3.0.0-alpha.27` tag.
+
+### CEF Setup
+
+Install the CEF-enabled Tauri CLI (one-time, replaces the standard `cargo-tauri`):
+
+```bash
+pnpm --filter desktop cef:setup
+```
+
+<Callout type='warn' title='CLI Override'>
+  This replaces your standard `cargo tauri` binary. Run `cargo install
+  tauri-cli` to restore the normal Tauri CLI when you're done with CEF work.
+</Callout>
+
+### CEF Commands
+
+| Command                                     | Description                                        |
+| ------------------------------------------- | -------------------------------------------------- |
+| `pnpm --filter desktop cef:setup`           | Install the CEF-enabled Tauri CLI                  |
+| `pnpm --filter desktop cef:prepare`         | Prepare CEF manifests and select the vendored lock |
+| `pnpm --filter desktop cef:update-lockfile` | Refresh the vendored CEF dependency lock           |
+| `pnpm --filter desktop dev:cef`             | Run desktop in dev mode with CEF runtime           |
+| `pnpm --filter desktop build:cef`           | Compile with CEF (no bundle, fast iteration)       |
+| `pnpm --filter desktop build:cef:release`   | Full release build with CEF (all default bundles)  |
+| `pnpm --filter desktop build:cef:nsis`      | Build NSIS installer with CEF (matches nightly CI) |
+| `pnpm --filter desktop build:cef:deb`       | Build Linux .deb with CEF                          |
+| `pnpm --filter desktop cef:cleanup`         | Restore Wry manifests and the original Cargo.lock  |
+
+### How It Works
+
+The `cef-patch.ts` script injects a `[patch.crates-io]` block into `Cargo.toml` pointing the core Tauri crates and the official plugins at the pinned `feat/cef` revisions. On that branch the runtime is a separate crate, so the script also adds an optional `tauri-runtime-cef` dependency and a `cef` feature that enables it. The `--features cef` flag must be passed both to the Tauri CLI (before `--`) for correct bundling, and to cargo (after `--`) for compilation.
+
+CEF dependencies are checked in separately at `apps/desktop/Cargo.cef.lock`. CEF commands back up the existing `Cargo.lock` under `target/cef-patch/` and copy the vendored CEF lock into place. Setup does not run `cargo update`. Cleanup restores the original lock, including uncommitted Wry changes, without using Git. Keep the backup directory until cleanup finishes.
+
+After changing Rust dependencies or the CEF pins, run `pnpm --filter desktop cef:update-lockfile` and commit `Cargo.cef.lock` with the manifest changes. This command updates CEF dependencies explicitly, saves the resulting lock, and restores the Wry setup. CEF release CI validates the committed lock with `cargo metadata --locked` before applying nightly version changes, so dependency changes require a matching lockfile refresh. For upstream changes, bump `TAURI_CEF_TAG` and `PLUGINS_CEF_REV` in `cef-patch.ts` together with `TAURI_CEF_TAG` in `_build-cef.yml` before refreshing the lock.
+
+Downstream packagers can use `Cargo.cef.lock` as the input to Cargo dependency vendoring (for example, Nix's `cargoLock.lockFile`). Run `pnpm --filter desktop cef:prepare` to apply the CEF manifests and select that lock without installing the Tauri CLI or resolving dependencies. Then build with the CEF-enabled CLI and `--locked`, or invoke Cargo directly:
+
+```bash
+cd apps/desktop
+cargo build --locked --no-default-features --features cef,match-sync
+```
+
+Preparing manifests still requires Bun; dependency vendoring can read the committed lock before that step.
+
+On first build, the CEF binary distribution (~300MB) is downloaded automatically to your local cache directory. Subsequent builds reuse the cached binaries.
+
+### Verifying a CEF Build
+
+A correctly bundled CEF NSIS installer will be significantly larger than a Wry build (~300MB vs ~21MB) because it includes `libcef.dll` and the full CEF redistribution. If the installer size is similar to the Wry build, CEF files were not bundled correctly.
+
+### Linux Runtime Dependencies
+
+CEF Linux packages ship Chromium itself but link against system libraries that GTK does not pull in. `src-tauri/tauri.cef.conf.json` declares them for the `.deb` and `.rpm`; `cef-patch.ts` passes it to every CEF `tauri build`, so Wry packages are unaffected:
+
+| Library                                    | Debian/Ubuntu package                   | Fedora package     | Arch package       |
+| ------------------------------------------ | --------------------------------------- | ------------------ | ------------------ |
+| NSS (linked by `libcef.so`)                | `libnss3`, `libnspr4`                   | `nss`, `nspr`      | `nss`, `nspr`      |
+| GBM                                        | `libgbm1`                               | `mesa-libgbm`      | `mesa`             |
+| ALSA                                       | `libasound2t64` (24.04+) / `libasound2` | `alsa-lib`         | `alsa-lib`         |
+| xkbcommon X11 (loaded at runtime by winit) | `libxkbcommon-x11-0`                    | `libxkbcommon-x11` | `libxkbcommon-x11` |
+
+`libxkbcommon-x11` is opened with `dlopen`, so `ldd` does not report it; without it the app panics at startup with `Library libxkbcommon-x11.so could not be loaded`.
+
+### Flatpak Sandbox
+
+Chromium cannot create its own sandbox inside the Flatpak container, and `tauri-runtime-cef` only works around that for AppImages. It also ignores Chromium switches given on the real command line, so a `--no-sandbox` in the launcher has no effect. `app_runtime::cef_runtime` therefore sets `SandboxPolicy::Disabled` when running in Flatpak; without it the Flatpak aborts with `No usable sandbox!`.
+
+### Testing Linux CEF Builds in WSL
+
+WSLg can run the Linux builds on Windows. WSL distros usually have no systemd user session, so start the app inside a private D-Bus session:
+
+```bash
+# .deb without installing it (no root needed)
+mkdir cef && cd cef
+dpkg-deb -x ../Deadlock.Mod.Manager_*-cef.deb root   # Arch: bsdtar -xf the .deb, then tar -xzf data.tar.gz
+cd "root/usr/share/Deadlock Mod Manager"
+dbus-run-session -- ./deadlock-mod-manager
+
+# Flatpak, installed per user
+flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak --user install -y deadlock-mod-manager-cef.flatpak
+XDG_RUNTIME_DIR=/run/user/$(id -u) dbus-run-session -- flatpak run --user dev.stormix.deadlock-mod-manager
+```
+
+Install the libraries from the table above first (on a minimal Arch WSL: `sudo pacman -S nss nspr`). Without `dbus-run-session`, `flatpak run` fails with `bwrap: Can't find source path /run/user/1000/bus`. Errors about UPower, `update-desktop-database`, a missing Steam installation, or `GpuControl.CreateCommandBuffer` are expected under WSL and harmless.
+
+## Troubleshooting
+
+### Common Issues
+
+#### "Command not found" errors
+
+```bash
+# Ensure pnpm is installed globally
+npm install -g pnpm
+
+# Refresh your shell
+source ~/.bashrc  # or ~/.zshrc
+```
+
+#### Rust compilation errors
+
+```bash
+# Update Rust to latest stable
+rustup update stable
+
+# Clear Rust cache
+cargo clean
+
+# For Linux: ensure system dependencies are installed
+```
+
+#### Database connection issues
+
+```bash
+# Restart Docker containers
+docker compose down
+docker compose up -d
+
+# Check container logs
+docker logs postgres
+```
+
+#### Port conflicts
+
+```bash
+# Check what's running on ports
+lsof -i :3001  # API port
+lsof -i :3000  # Web port
+lsof -i :1420  # Tauri dev port
+
+# Kill processes if needed
+kill -9 <PID>
+```
+
+### Getting Help
+
+If you encounter issues:
+
+<Cards>
+  <Card
+    title='Troubleshooting Guide'
+    description='Common solutions for development issues'
+    href='/user-guide/troubleshooting'
+  />
+  <Card
+    title='Discord Community'
+    description='Get help from other developers'
+    href='https://discord.gg/WbFNt8CCr8'
+  />
+  <Card
+    title='GitHub Issues'
+    description='Report bugs or ask technical questions'
+    href='https://github.com/deadlock-mod-manager/deadlock-mod-manager/issues'
+  />
+</Cards>
+
+## Next Steps
+
+Once your development environment is set up:
+
+<Cards>
+  <Card
+    title='Project Structure'
+    description='Understand how the codebase is organized'
+    href='/tech-guide/project-structure'
+  />
+  <Card
+    title='Architecture Overview'
+    description='Learn about the system architecture'
+    href='/tech-guide/architecture'
+  />
+  <Card
+    title='Contributing Guidelines'
+    description='Learn how to contribute effectively'
+    href='/tech-guide/contributing'
+  />
+</Cards>
+
+<Callout type='success' title='Ready to Contribute!'>
+  With your development environment set up, you're ready to start contributing
+  to Deadlock Mod Manager. Welcome to the team! 🚀
+</Callout>

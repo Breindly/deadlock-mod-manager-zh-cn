@@ -1,0 +1,669 @@
+import {
+  profileTestBackend,
+  profileTestLogger,
+  modFor,
+  snapshotFor,
+  snapshotMissing,
+} from "./profiles.test-support";
+import { beforeEach, describe, expect, it } from "bun:test";
+import { create } from "zustand";
+import type { ModDto } from "@deadlock-mods/shared";
+import { ModStatus, type LocalMod } from "@/types/mods";
+import {
+  createProfileId,
+  type ModProfile,
+  type ProfileVpkSnapshot,
+} from "@/types/profiles";
+import type { ProfilesState } from "./profiles";
+
+// Bun evaluates static imports before module mocks; load the slice after its IPC/API mocks.
+const { createProfilesSlice } = await import("./profiles");
+
+const defaultProfileId = createProfileId("default");
+const secondaryProfileId = createProfileId("secondary");
+
+const profileFor = (id: string, mods: LocalMod[] = []): ModProfile => ({
+  id: createProfileId(id),
+  name: id,
+  createdAt: new Date(0),
+  enabledMods: {},
+  isDefault: id === "default",
+  folderName: id === "default" ? null : id,
+  mods,
+});
+const createTestStore = () =>
+  create<ProfilesState & { localMods: LocalMod[] }>()((set, get, api) => ({
+    ...createProfilesSlice(set, get, api),
+    localMods: [],
+  }));
+const deferred = <T>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+};
+
+beforeEach(() => {
+  profileTestLogger.warn.mockClear();
+  profileTestLogger.error.mockClear();
+  profileTestBackend.readSnapshot = async () => snapshotFor();
+  profileTestBackend.readMetadata = async (id) => modFor(id);
+  profileTestBackend.readLocalMetadata = async (id) => modFor(id);
+  profileTestBackend.forgetOrphans = async (_folder, modIds) => modIds;
+  profileTestBackend.listProfileFolders = async () => [];
+  profileTestBackend.switchProfile = async () => {};
+  profileTestBackend.seedManifest = async () => {};
+});
+
+describe("profiles deleted outside the app", () => {
+  it("leaves the user in Default when the fallback switch fails", async () => {
+    const store = createTestStore();
+    const defaultMod = modFor("7");
+    store.setState({
+      profiles: {
+        [defaultProfileId]: profileFor("default", [defaultMod]),
+        [secondaryProfileId]: profileFor("secondary", [modFor("42")]),
+      },
+      activeProfileId: secondaryProfileId,
+      localMods: [modFor("42")],
+    });
+    profileTestBackend.switchProfile = async () => {
+      throw new Error("gameinfo.gi validation failed");
+    };
+
+    await store.getState().syncProfilesWithFilesystem();
+
+    const state = store.getState();
+    expect(state.profiles[secondaryProfileId]).toBeUndefined();
+    expect(state.activeProfileId).toBe(defaultProfileId);
+    expect(state.localMods).toEqual([defaultMod]);
+  });
+});
+
+const installedMod = (): LocalMod => ({
+  ...modFor("42"),
+  status: ModStatus.Installed,
+  installedVpks: ["pak01_dir.vpk"],
+});
+
+const trackInstalled = (store: ReturnType<typeof createTestStore>) => {
+  const mod = installedMod();
+  store.setState({
+    profiles: {
+      [defaultProfileId]: {
+        ...profileFor("default", [mod]),
+        enabledMods: {
+          "42": { remoteId: "42", enabled: true, lastModified: new Date(0) },
+        },
+      },
+    },
+    localMods: [mod],
+  });
+};
+
+const emptySnapshot = (): ProfileVpkSnapshot => ({
+  manifest: { version: 3, mods: {} },
+  files: [],
+  missing: [],
+});
+
+describe("empty profile manifests", () => {
+  it("drops stale installs and enabled records when the addons folder is empty", async () => {
+    const store = createTestStore();
+    const mods = [
+      installedMod(),
+      { ...modFor("43"), installedVpks: ["43_parked.vpk"] },
+      modFor("44"),
+      modFor("45"),
+    ];
+    store.setState({
+      profiles: {
+        [defaultProfileId]: {
+          ...profileFor("default", mods),
+          enabledMods: {
+            "42": { remoteId: "42", enabled: true, lastModified: new Date(0) },
+            "44": { remoteId: "44", enabled: true, lastModified: new Date(0) },
+          },
+        },
+      },
+      localMods: mods,
+    });
+    profileTestBackend.readSnapshot = async () => emptySnapshot();
+    const forgotten: string[][] = [];
+    profileTestBackend.forgetOrphans = async (_folder, modIds) => {
+      forgotten.push(modIds);
+      return modIds;
+    };
+
+    expect(await store.getState().restoreModsFromManifest()).toEqual([
+      "Mod 42",
+      "Mod 43",
+      "Mod 44",
+    ]);
+    expect(store.getState().localMods).toEqual([modFor("45")]);
+    expect(store.getState().profiles[defaultProfileId].mods).toEqual([
+      modFor("45"),
+    ]);
+    expect(store.getState().profiles[defaultProfileId].enabledMods).toEqual({});
+    expect(forgotten).toEqual([]);
+    expect(profileTestLogger.warn).not.toHaveBeenCalled();
+    expect(profileTestLogger.error).not.toHaveBeenCalled();
+    expect(await store.getState().restoreModsFromManifest()).toEqual([]);
+  });
+
+  it("leaves a brand-new empty profile alone without errors", async () => {
+    const store = createTestStore();
+    const profile = store.getState().profiles[defaultProfileId];
+    profileTestBackend.readSnapshot = async () => emptySnapshot();
+    expect(await store.getState().restoreModsFromManifest()).toEqual([]);
+    expect(store.getState().profiles[defaultProfileId]).toBe(profile);
+    expect(store.getState().localMods).toEqual([]);
+    expect(profileTestLogger.warn).not.toHaveBeenCalled();
+    expect(profileTestLogger.error).not.toHaveBeenCalled();
+  });
+
+  it("reconciles an inactive wiped profile without changing the active library", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    const active = store.getState().profiles[defaultProfileId];
+    store.setState({
+      profiles: {
+        [defaultProfileId]: active,
+        [secondaryProfileId]: {
+          ...profileFor("secondary", [installedMod()]),
+          enabledMods: active.enabledMods,
+        },
+      },
+    });
+    profileTestBackend.readSnapshot = async (folder) =>
+      folder === null ? snapshotFor() : emptySnapshot();
+    expect(await store.getState().restoreModsFromManifest()).toEqual([
+      "Mod 42",
+    ]);
+    expect(store.getState().profiles[secondaryProfileId].mods).toEqual([]);
+    expect(store.getState().profiles[secondaryProfileId].enabledMods).toEqual(
+      {},
+    );
+    expect(store.getState().localMods).toEqual(active.mods);
+    expect(store.getState().profiles[defaultProfileId].enabledMods).toEqual(
+      active.enabledMods,
+    );
+  });
+
+  it.each([
+    { shard: 1, filename: "pak01_dir.vpk", locator: "pak01_dir.vpk" },
+    { shard: 2, filename: "pak01_dir.vpk", locator: "addons2/pak01_dir.vpk" },
+    { shard: 1, filename: "42_original.vpk", locator: "42_original.vpk" },
+  ])("preserves legacy records while VPKs remain: %j", async (file) => {
+    const store = createTestStore();
+    trackInstalled(store);
+    profileTestBackend.readSnapshot = async () => ({
+      ...emptySnapshot(),
+      files: [file],
+    });
+    expect(await store.getState().restoreModsFromManifest()).toEqual([]);
+    expect(store.getState().localMods).toEqual([installedMod()]);
+    expect(
+      store.getState().profiles[defaultProfileId].enabledMods["42"]?.enabled,
+    ).toBe(true);
+  });
+
+  it("drops a missing tracked mod while preserving unrelated and legacy VPKs", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    const active = store.getState().profiles[defaultProfileId];
+    const missing = {
+      ...modFor("43"),
+      status: ModStatus.Installed,
+      installedVpks: ["pak02_dir.vpk"],
+    };
+    const mods = [...active.mods, missing];
+    store.setState({
+      profiles: { [defaultProfileId]: { ...active, mods } },
+      localMods: mods,
+    });
+    profileTestBackend.readSnapshot = async () => ({
+      ...snapshotFor(),
+      manifest: emptySnapshot().manifest,
+    });
+    expect(await store.getState().restoreModsFromManifest()).toEqual([
+      "Mod 43",
+    ]);
+    expect(store.getState().localMods).toEqual([installedMod()]);
+  });
+
+  it("keeps legacy records with unknown locators while VPKs remain", async () => {
+    const store = createTestStore();
+    const mod = { ...installedMod(), installedVpks: undefined };
+    store.setState({
+      profiles: { [defaultProfileId]: profileFor("default", [mod]) },
+      localMods: [mod],
+    });
+    profileTestBackend.readSnapshot = async () => ({
+      ...snapshotFor(),
+      manifest: emptySnapshot().manifest,
+    });
+    expect(await store.getState().restoreModsFromManifest()).toEqual([]);
+    expect(store.getState().localMods).toEqual([mod]);
+    profileTestBackend.readSnapshot = async () => emptySnapshot();
+    expect(await store.getState().restoreModsFromManifest()).toEqual([
+      "Mod 42",
+    ]);
+  });
+
+  it.each([
+    ModStatus.Downloading,
+    ModStatus.Extracting,
+    ModStatus.Installing,
+    ModStatus.Removing,
+    ModStatus.Paused,
+  ])("preserves a mod owned by an operation: %s", async (status) => {
+    const store = createTestStore();
+    const mod = { ...installedMod(), status };
+    store.setState({
+      profiles: { [defaultProfileId]: profileFor("default", [mod]) },
+      localMods: [mod],
+    });
+    profileTestBackend.readSnapshot = async () => emptySnapshot();
+    expect(await store.getState().restoreModsFromManifest()).toEqual([]);
+    expect(store.getState().localMods).toEqual([mod]);
+  });
+
+  it("preserves installed records when the snapshot fails or is not ready", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    profileTestBackend.readSnapshot = async () => {
+      throw new Error("Game path not set");
+    };
+    expect(await store.getState().restoreModsFromManifest()).toEqual([]);
+    expect(store.getState().localMods).toEqual([installedMod()]);
+    expect(
+      store.getState().profiles[defaultProfileId].enabledMods["42"]?.enabled,
+    ).toBe(true);
+  });
+
+  it("waits for a successful snapshot before removing stale installs", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    const snapshot = deferred<ProfileVpkSnapshot>();
+    profileTestBackend.readSnapshot = () => snapshot.promise;
+    const pending = store.getState().restoreModsFromManifest();
+    await Promise.resolve();
+    expect(store.getState().localMods).toEqual([installedMod()]);
+    snapshot.resolve(emptySnapshot());
+    expect(await pending).toEqual(["Mod 42"]);
+    expect(store.getState().localMods).toEqual([]);
+  });
+
+  it("rejects a stale empty snapshot after a newer profile operation", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    const snapshot = deferred<ProfileVpkSnapshot>();
+    profileTestBackend.readSnapshot = () => snapshot.promise;
+    const pending = store.getState().restoreModsFromManifest();
+    await Promise.resolve();
+    store.getState().bumpProfileSyncRevision(createProfileId("default"));
+    snapshot.resolve(emptySnapshot());
+    expect(await pending).toEqual([]);
+    expect(store.getState().localMods).toEqual([installedMod()]);
+    expect(
+      store.getState().profiles[defaultProfileId].enabledMods["42"]?.enabled,
+    ).toBe(true);
+  });
+});
+
+describe("mods whose VPKs were deleted", () => {
+  it("removes a mod whose every VPK is gone and reports its name", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    const forgotten: string[][] = [];
+    profileTestBackend.readSnapshot = async () =>
+      snapshotMissing(["original.vpk"], true);
+    profileTestBackend.forgetOrphans = async (_folder, modIds) => {
+      forgotten.push(modIds);
+      return modIds;
+    };
+    expect(await store.getState().restoreModsFromManifest()).toEqual([
+      "Mod 42",
+    ]);
+    expect(forgotten).toEqual([["42"]]);
+    expect(store.getState().localMods).toEqual([]);
+    expect(store.getState().profiles[defaultProfileId].mods).toEqual([]);
+    expect(store.getState().profiles[defaultProfileId].enabledMods).toEqual({});
+  });
+
+  it("keeps a mod the backend no longer considers orphaned", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    profileTestBackend.readSnapshot = async () =>
+      snapshotMissing(["original.vpk"], true);
+    profileTestBackend.forgetOrphans = async () => [];
+    expect(await store.getState().restoreModsFromManifest()).toEqual([]);
+    expect(store.getState().localMods).toHaveLength(1);
+  });
+
+  it("does not restore an orphaned manifest entry the store never had", async () => {
+    const store = createTestStore();
+    profileTestBackend.readSnapshot = async () =>
+      snapshotMissing(["original.vpk"], true);
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods).toEqual([]);
+  });
+
+  it("leaves an orphaned mod alone while it is being installed", async () => {
+    const store = createTestStore();
+    const installing = { ...modFor("42"), status: ModStatus.Installing };
+    store.setState({
+      profiles: { [defaultProfileId]: profileFor("default", [installing]) },
+      localMods: [installing],
+    });
+    profileTestBackend.readSnapshot = async () =>
+      snapshotMissing(["original.vpk"], true);
+    profileTestBackend.forgetOrphans = async () => {
+      throw new Error("A mod being installed must not be forgotten");
+    };
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods).toEqual([installing]);
+  });
+
+  it("flags a mod that lost some files, and clears the flag once they return", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    profileTestBackend.readSnapshot = async () =>
+      snapshotMissing(["original.vpk"], false);
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods[0].missingVpks).toEqual(["original.vpk"]);
+    expect(
+      store.getState().profiles[defaultProfileId].mods[0].missingVpks,
+    ).toEqual(["original.vpk"]);
+
+    profileTestBackend.readSnapshot = async () => snapshotFor();
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods[0].missingVpks).toEqual([]);
+    expect(store.getState().localMods[0].status).toBe(ModStatus.Installed);
+  });
+
+  it("runs overlapping reconciliations one after another", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    const first = deferred<ProfileVpkSnapshot>();
+    let reads = 0;
+    profileTestBackend.readSnapshot = () => {
+      reads += 1;
+      return reads === 1
+        ? first.promise
+        : Promise.resolve(snapshotMissing(["original.vpk"], true));
+    };
+    const earlier = store.getState().restoreModsFromManifest();
+    const later = store.getState().restoreModsFromManifest();
+    await Promise.resolve();
+    expect(reads).toBe(1);
+    first.resolve(snapshotFor());
+    await earlier;
+    expect(await later).toEqual(["Mod 42"]);
+  });
+});
+
+describe("profile snapshot reconciliation", () => {
+  it("does not recreate purged ownership from a stale legacy sync", async () => {
+    const store = createTestStore();
+    trackInstalled(store);
+    const first = deferred<ProfileVpkSnapshot>();
+    profileTestBackend.readSnapshot = () => first.promise;
+    let seedCalls = 0;
+    profileTestBackend.seedManifest = async () => {
+      seedCalls += 1;
+    };
+    const pending = store.getState().syncProfileEnabledMods(defaultProfileId);
+    store.getState().bumpProfileSyncRevision(defaultProfileId);
+    first.resolve({ ...snapshotFor(), manifest: { version: 3, mods: {} } });
+    await pending;
+    expect(seedCalls).toBe(0);
+  });
+
+  it("recovers a local placeholder from disk without querying GameBanana", async () => {
+    const store = createTestStore();
+    const id = "local-aa83cfac-def9-4a7a-820b-1e004e30ca29";
+    profileTestBackend.readSnapshot = async () => snapshotFor(id);
+    let remoteReads = 0;
+    profileTestBackend.readMetadata = async () => {
+      remoteReads += 1;
+      throw new Error("Local mods are not in GameBanana");
+    };
+    profileTestBackend.readLocalMetadata = async () => {
+      throw new Error("Metadata not written yet");
+    };
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods[0].metadataPending).toBe(true);
+    profileTestBackend.readLocalMetadata = async () => ({
+      name: "My local skin",
+      author: "Local author",
+      description: "My description",
+      category: "Skins",
+      remoteUrl: "local://manual",
+      isMap: false,
+    });
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods[0].name).toBe("My local skin");
+    expect(store.getState().localMods[0].author).toBe("Local author");
+    expect(store.getState().localMods[0].metadataPending).toBe(false);
+    expect(store.getState().localMods[0].installedVpks).toEqual([
+      "pak01_dir.vpk",
+    ]);
+    expect(store.getState().profiles[defaultProfileId].mods).toEqual(
+      store.getState().localMods,
+    );
+    expect(remoteReads).toBe(0);
+  });
+
+  it("allows overlapping syncs for different profiles", async () => {
+    const store = createTestStore();
+    store.setState({
+      profiles: {
+        [defaultProfileId]: profileFor("default", [modFor("42")]),
+        [secondaryProfileId]: profileFor("secondary", [modFor("42")]),
+      },
+    });
+    const first = deferred<ProfileVpkSnapshot>();
+    profileTestBackend.readSnapshot = (folder) =>
+      folder === null ? first.promise : Promise.resolve(snapshotFor());
+    const pending = store
+      .getState()
+      .syncProfileEnabledMods(createProfileId("default"));
+    await store.getState().syncProfileEnabledMods(createProfileId("secondary"));
+    first.resolve(snapshotFor());
+    await pending;
+    expect(store.getState().profiles[defaultProfileId].mods[0].status).toBe(
+      ModStatus.Installed,
+    );
+    expect(store.getState().profiles[secondaryProfileId].mods[0].status).toBe(
+      ModStatus.Installed,
+    );
+  });
+
+  it("rejects a stale sync for the same profile", async () => {
+    const store = createTestStore();
+    store.setState({
+      profiles: { [defaultProfileId]: profileFor("default", [modFor("42")]) },
+    });
+    const first = deferred<ProfileVpkSnapshot>();
+    profileTestBackend.readSnapshot = () => first.promise;
+    const pending = store
+      .getState()
+      .syncProfileEnabledMods(createProfileId("default"));
+    store.getState().bumpProfileSyncRevision(createProfileId("default"));
+    first.resolve(snapshotFor());
+    await pending;
+    expect(store.getState().profiles[defaultProfileId].mods[0].status).toBe(
+      ModStatus.Downloaded,
+    );
+  });
+
+  it("does not restore installed status from a VPK in the wrong shard", async () => {
+    const store = createTestStore();
+    profileTestBackend.readSnapshot = async () => snapshotFor("42", 2);
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods[0].status).toBe(ModStatus.Downloaded);
+    expect(store.getState().localMods[0].installedVpks).toEqual([]);
+    expect(store.getState().profiles[defaultProfileId].enabledMods).toEqual({});
+  });
+
+  it("refreshes placeholder metadata on a later restoration", async () => {
+    const store = createTestStore();
+    profileTestBackend.readMetadata = async () => {
+      throw new Error("Catalog temporarily unavailable");
+    };
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods[0].metadataPending).toBe(true);
+    expect(store.getState().localMods[0].status).toBe(ModStatus.Installed);
+    profileTestBackend.readMetadata = async (id) => modFor(id);
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods).toHaveLength(1);
+    expect(store.getState().localMods[0].name).toBe("Mod 42");
+    expect(store.getState().localMods[0].metadataPending).toBe(false);
+    expect(store.getState().localMods[0].installedVpks).toEqual([
+      "pak01_dir.vpk",
+    ]);
+  });
+
+  it("validates files for placeholders when metadata is unavailable", async () => {
+    const store = createTestStore();
+    profileTestBackend.readSnapshot = async () => ({
+      ...snapshotFor(),
+      files: [],
+    });
+    profileTestBackend.readMetadata = async () => {
+      throw new Error("Offline");
+    };
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods[0].metadataPending).toBe(true);
+    expect(store.getState().localMods[0].status).toBe(ModStatus.Downloaded);
+  });
+
+  it("merges into current profile state after waiting for metadata", async () => {
+    const store = createTestStore();
+    const started = deferred<void>();
+    const metadata = deferred<ModDto>();
+    profileTestBackend.readMetadata = () => {
+      started.resolve();
+      return metadata.promise;
+    };
+    const pending = store.getState().restoreModsFromManifest();
+    await started.promise;
+    const concurrent = modFor("99");
+    store.setState({
+      profiles: { [defaultProfileId]: profileFor("default", [concurrent]) },
+      localMods: [concurrent],
+    });
+    metadata.resolve(modFor("42"));
+    await pending;
+    expect(store.getState().localMods.map((mod) => mod.remoteId)).toEqual([
+      "99",
+      "42",
+    ]);
+  });
+
+  it("repairs a tracked mod whose install state lost the manifest's VPKs", async () => {
+    const store = createTestStore();
+    const stale = {
+      ...modFor("42"),
+      status: ModStatus.Downloading,
+      installedVpks: undefined,
+    };
+    store.setState({
+      profiles: { [defaultProfileId]: profileFor("default", [stale]) },
+      localMods: [stale],
+    });
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods).toHaveLength(1);
+    expect(store.getState().localMods[0].status).toBe(ModStatus.Installed);
+    expect(store.getState().localMods[0].installedVpks).toEqual([
+      "pak01_dir.vpk",
+    ]);
+    expect(
+      store.getState().profiles[defaultProfileId].enabledMods["42"]?.enabled,
+    ).toBe(true);
+  });
+
+  it("drops install state the manifest's files no longer back", async () => {
+    const store = createTestStore();
+    profileTestBackend.readSnapshot = async () => ({
+      ...snapshotFor(),
+      files: [],
+    });
+    const installed = {
+      ...modFor("42"),
+      status: ModStatus.Installed,
+      installedVpks: ["pak01_dir.vpk"],
+    };
+    store.setState({
+      profiles: { [defaultProfileId]: profileFor("default", [installed]) },
+      localMods: [installed],
+    });
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods[0].status).toBe(ModStatus.Downloaded);
+    expect(store.getState().localMods[0].installedVpks).toEqual([]);
+    expect(
+      store.getState().profiles[defaultProfileId].enabledMods["42"],
+    ).toBeUndefined();
+  });
+
+  it("repairs a profile the user is not in, without a catalog lookup", async () => {
+    const store = createTestStore();
+    const healthy = {
+      ...modFor("42"),
+      status: ModStatus.Installed,
+      installedVpks: ["pak01_dir.vpk"],
+    };
+    const stale = { ...modFor("42"), status: ModStatus.Downloading };
+    store.setState({
+      profiles: {
+        [defaultProfileId]: profileFor("default", [healthy]),
+        [secondaryProfileId]: profileFor("secondary", [stale]),
+      },
+      localMods: [healthy],
+    });
+    profileTestBackend.readMetadata = async () => {
+      throw new Error("A repair must not consult the catalog");
+    };
+    await store.getState().restoreModsFromManifest();
+    const repaired = store.getState().profiles[secondaryProfileId];
+    expect(repaired.mods[0].status).toBe(ModStatus.Installed);
+    expect(repaired.mods[0].installedVpks).toEqual(["pak01_dir.vpk"]);
+    expect(repaired.enabledMods["42"]?.enabled).toBe(true);
+    expect(store.getState().localMods).toEqual([healthy]);
+  });
+
+  it("leaves a tracked mod alone while it is being installed", async () => {
+    const store = createTestStore();
+    const installing = {
+      ...modFor("42"),
+      status: ModStatus.Installing,
+      installedVpks: undefined,
+    };
+    store.setState({
+      profiles: { [defaultProfileId]: profileFor("default", [installing]) },
+      localMods: [installing],
+    });
+    await store.getState().restoreModsFromManifest();
+    expect(store.getState().localMods[0].status).toBe(ModStatus.Installing);
+    expect(store.getState().localMods[0].installedVpks).toBeUndefined();
+  });
+
+  it("does not resurrect a mod removed during metadata lookup", async () => {
+    const store = createTestStore();
+    const started = deferred<void>();
+    const metadata = deferred<ModDto>();
+    profileTestBackend.readMetadata = () => {
+      started.resolve();
+      return metadata.promise;
+    };
+    const pending = store.getState().restoreModsFromManifest();
+    await started.promise;
+    store.getState().bumpProfileSyncRevision(createProfileId("default"));
+    metadata.resolve(modFor("42"));
+    await pending;
+    expect(store.getState().localMods).toEqual([]);
+  });
+});

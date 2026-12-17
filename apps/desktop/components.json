@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "tailwind.config.js",
+    "css": "src/index.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@/components",
+    "utils": "@deadlock-mods/ui/lib/utils",
+    "ui": "@deadlock-mods/ui/components",
+    "lib": "@/lib",
+    "hooks": "@/hooks",
+    "icons": "@deadlock-mods/ui/icons"
+  },
+  "iconLibrary": "lucide"
+}

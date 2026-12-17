@@ -1,0 +1,104 @@
+---
+title: Features Overview
+description: Discover mod management, customization, profiles, and community features
+---
+
+import { Callout } from "fumadocs-ui/components/callout";
+
+# Features Overview
+
+Browse and manage Deadlock mods, customize your heroes, and launch the game with your chosen setup.
+
+## Mod discovery
+
+![Mods Store showing section tabs, filters, favorites, and sorting](/assets/v2-mods-store.png)
+
+Open **Mods Store** to browse the catalog. Switch between mods, sounds, and works in progress (WIPs). With **Custom Maps** enabled, maps also have their own section.
+
+- Search by name, author, or description, and save favorites for later.
+- Include or exclude categories and heroes, and filter outdated content.
+- Sort by downloads, rating, release date, or last update.
+- Use the **Added** filter to narrow results by when submissions were published.
+- Open a mod to inspect its description, media, available downloads, requirements, and author changelog when provided.
+
+The manager caches the GameBanana catalog locally. You need an internet connection to refresh listings or download new files.
+
+## Installation and downloads
+
+Download a mod, choose its files or variants, then enable it in **Mods Library**. The Downloads page shows progress and lets you pause, resume, or retry downloads. You can also import local mod files.
+
+Mods with several VPK files or sharded VPK archives are supported. Select the variants you want when installing; the manager handles the associated files.
+
+See [Getting Started](/using-mod-manager/getting-started) for installation and launch instructions.
+
+## Managing your library
+
+From **Mods Library**, you can enable or disable mods, uninstall them, change load order, analyze existing local addons, and check for updates. When updates are available, review the files to install in the batch update dialog.
+
+Use **Reinstall Mod** on a downloaded mod to rebuild its installation from its downloaded files. For backups and recovery tools, see [Updating Mods and Backups](/using-mod-manager/getting-started#updating-mods).
+
+See [Mods Library and Files](/using-mod-manager/library) for local imports, favorites, variants, conflict warnings, VPK replacement, and reporting broken mods.
+
+## Hero Skins and customization
+
+**Hero Skins** groups downloaded skins by hero and lets you choose the active skin or return to the default appearance. You can manage variants, assign unrecognized mods to a hero, and toggle sounds and other hero mods separately.
+
+Use the **Crosshairs** editor to create and save configurations. In **Autoexec Config**, edit startup console commands or choose them from the command library. Plugins let you customize the manager with themes and other visual settings.
+
+See [Customization](/using-mod-manager/customization) for instructions, including the Mod Foundry skin editor.
+
+## Performance configs
+
+![Performance page with curated configs ranked from Looks best to Runs fastest](/assets/v2-performance.png)
+
+**Performance** (experimental) applies community `gameinfo.gi` configs that trade visual detail for frame rate. Pick a curated preset, a config from GameBanana or one you import, adjust any setting it changes, and turn it off at any time. The manager writes the config into `gameinfo.gi` next to your mods and puts it back after game updates.
+
+See [Performance configs](/using-mod-manager/customization#performance-configs) for what gets written and how to share a config.
+
+## Profiles and sharing
+
+Profiles keep separate mod setups, including enabled mods and load order. Create a profile, activate it, and manage its mods in Mods Library. Share a Profile ID with friends or preview and import one they send you.
+
+See [Profiles and Sharing](/using-mod-manager/profiles) for the workflow and sharing limitations.
+
+## Community servers and player stats
+
+The **Server Browser** lists community servers with player counts and ping information. Its join flow checks required maps and addons before connecting.
+
+**Stats** has a match overview, hero and item statistics, squad information, and a live-match view. **Match Data Sharing**, off by default, contributes your missing matches to trackers like deadlock-api.
+
+See [Servers and Stats](/using-mod-manager/community) for setup and privacy details.
+
+## Settings and experimental features
+
+![Experimental feature settings](/assets/v2-experimental.png)
+
+Use Settings search to find language, appearance, network, backup, and logging options. **Privacy & Content** controls NSFW filtering and saved per-item choices. See [Settings and Recovery](/using-mod-manager/settings) for details.
+
+<Callout type='info' title='Feature availability'>
+  Open **Settings → Experimental** to control Custom Maps, Mod Foundry, Profile
+  Management, Profile Sharing, and Performance Configs. Maps and Performance
+  Configs are off by default; the other switches are on by default for a fresh
+  setup. Your saved preferences may differ. These switches are local and do not
+  require signing in. Experimental features may change between releases.
+</Callout>
+
+Stable and nightly builds can differ. See [Update Channels](/using-mod-manager/update-channels) if a feature described here is missing from your installed version.
+
+## Feature guide index
+
+| Feature group                                                             | Guide                                                           |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Installation and alternate CEF runtime                                    | [Installation](/using-mod-manager/installation)                 |
+| Discovery, filters, favorites, local imports, and mod details             | [Mods Library and Files](/using-mod-manager/library)            |
+| Download progress, pause/resume, retry, installation, and updates         | [Getting Started](/using-mod-manager/getting-started)           |
+| Variants, load order, conflicts, unrecognized addons, and VPK replacement | [Mods Library and Files](/using-mod-manager/library)            |
+| Profiles, sharing, and import                                             | [Profiles and Sharing](/using-mod-manager/profiles)             |
+| Hero skins, Foundry, Forge installs, crosshairs, and autoexec             | [Customization](/using-mod-manager/customization)               |
+| Performance configs, the settings editor, and crash checks                | [Customization](/using-mod-manager/customization)               |
+| Finding which mod crashes the game or causes a bug                        | [Finding a Broken Mod](/using-mod-manager/finding-a-broken-mod) |
+| Discord presence, interface themes, and plugins                           | [Customization](/using-mod-manager/customization)               |
+| Custom maps, invites, and server joining                                  | [Servers and Stats](/using-mod-manager/community)               |
+| Stats, Steam match sharing, and cached-matchdata ingestion                | [Servers and Stats](/using-mod-manager/community)               |
+| Game setup, launch, network, privacy, backups, and diagnostics            | [Settings and Recovery](/using-mod-manager/settings)            |
+| App updates and release channels                                          | [Update Channels](/using-mod-manager/update-channels)           |

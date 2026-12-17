@@ -1,0 +1,71 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Deadlock Mod Manager",
+  "version": "../package.json",
+  "identifier": "dev.stormix.deadlock-mod-manager",
+  "build": {
+    "beforeDevCommand": "pnpm ui:dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm ui:build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Deadlock Mod Manager",
+        "width": 1440,
+        "height": 900,
+        "decorations": false,
+        "label": "main",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": { "enable": true, "scope": [] }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": ["deb", "rpm"],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp"
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": ["desktop-file-utils", "xdg-utils"]
+      },
+      "rpm": {
+        "depends": ["desktop-file-utils", "xdg-utils"]
+      }
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "windows": {
+        "installMode": "passive"
+      },
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkzMkQ2MkQwOUVEMTdGNTEKUldSUmY5R2UwR0l0azBvd0cvaXhnWEtlMUhjdjZLallKVjRUU240ZlFtOXd3SG5mbnVUWWp0ci8K",
+      "endpoints": [
+        "https://github.com/deadlock-mod-manager/deadlock-mod-manager/releases/latest/download/latest.json"
+      ]
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": ["deadlock-mod-manager", "deadlock-modmanager", "dlmm"]
+      }
+    }
+  }
+}

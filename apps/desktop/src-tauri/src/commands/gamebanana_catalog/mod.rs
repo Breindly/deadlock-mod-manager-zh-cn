@@ -1,0 +1,739 @@
+mod activity;
+mod state;
+mod types;
+
+pub use state::GameBananaCatalogState;
+pub use types::{
+  CatalogCollectionDetailDto, CatalogCollectionDto, CatalogDonationLinkDto, CatalogDownloadDto,
+  CatalogDownloadsDto, CatalogModDto, CatalogModMetadataDto, CatalogPageDto, CatalogSyncStatusDto,
+  CatalogUpdateDto, CatalogUpdatesDto, GameBananaFileserverDto, InstalledSubmissionDto,
+};
+
+use crate::errors::Error;
+use crate::providers::SubmissionRef;
+use crate::providers::gamebanana::catalog::{
+  CatalogAuthor, CatalogCollection, CatalogFacet, CatalogQuery, CatalogRecord, SyncOutcome,
+  current_week, weekly_featured,
+};
+use crate::providers::gamebanana::{ApiResponse, UpdateSnapshot, normalize_profile};
+use activity::{CatalogChangelogDto, CatalogCommentsDto};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tauri::State;
+use tokio_util::sync::CancellationToken;
+
+const LAST_INCREMENTAL_AT: &str = "last_incremental_at";
+const LAST_FULL_SYNC_AT: &str = "last_full_sync_at";
+const STALE_AFTER: Duration = Duration::from_secs(60 * 60);
+
+#[tauri::command]
+pub async fn synchronize_gamebanana_catalog(
+  state: State<'_, GameBananaCatalogState>,
+  force_refresh: bool,
+  force_reconcile: bool,
+) -> Result<CatalogSyncStatusDto, Error> {
+  let backend = state.backend()?;
+  let outcome = backend.synchronize(force_refresh, force_reconcile).await?;
+  inspect_ready_state(&backend, Some(sync_outcome_name(outcome).to_string())).await
+}
+
+#[tauri::command]
+pub async fn query_gamebanana_catalog(
+  state: State<'_, GameBananaCatalogState>,
+  policy: State<'_, super::policy::PolicyState>,
+  mut query: CatalogQuery,
+) -> Result<CatalogPageDto, Error> {
+  let backend = state.backend()?;
+  let stale = catalog_is_stale(&backend.catalog).await?;
+  query.excluded_slugs = policy.unavailable_slugs()?;
+  let mut page = CatalogPageDto::from_page(backend.catalog.query(query).await?, stale)?;
+  policy.apply_to_mods(&mut page.items)?;
+  Ok(page)
+}
+
+#[tauri::command]
+pub async fn get_gamebanana_catalog_facets(
+  state: State<'_, GameBananaCatalogState>,
+  policy: State<'_, super::policy::PolicyState>,
+  mut query: CatalogQuery,
+) -> Result<Vec<CatalogFacet>, Error> {
+  let backend = state.backend()?;
+  query.excluded_slugs = policy.unavailable_slugs()?;
+  backend.catalog.facets(query).await
+}
+
+#[tauri::command]
+pub async fn search_gamebanana_catalog_authors(
+  state: State<'_, GameBananaCatalogState>,
+  policy: State<'_, super::policy::PolicyState>,
+  mut query: CatalogQuery,
+) -> Result<Vec<CatalogAuthor>, Error> {
+  let backend = state.backend()?;
+  query.excluded_slugs = policy.unavailable_slugs()?;
+  backend.catalog.authors(query).await
+}
+
+#[tauri::command]
+pub async fn list_gamebanana_collections(
+  state: State<'_, GameBananaCatalogState>,
+) -> Result<Vec<CatalogCollectionDto>, Error> {
+  let catalog = &state.backend()?.catalog;
+  let mut collections = catalog.collections().await?;
+  let featured = weekly_featured(&collections, current_week());
+  collections.sort_by_key(|collection| !featured.contains(&collection.collection_id));
+  let mut previews = catalog
+    .collection_previews(uncovered_ids(collections.iter()))
+    .await?;
+  let mut heroes = catalog
+    .collection_heroes(
+      collections
+        .iter()
+        .map(|collection| collection.collection_id.clone())
+        .collect(),
+    )
+    .await?;
+  Ok(
+    collections
+      .iter()
+      .map(|collection| {
+        let id = &collection.collection_id;
+        CatalogCollectionDto::new(
+          collection,
+          featured.contains(id),
+          previews.remove(id).unwrap_or_default(),
+          heroes.remove(id).unwrap_or_default(),
+        )
+      })
+      .collect(),
+  )
+}
+
+#[tauri::command]
+pub async fn get_gamebanana_collection(
+  state: State<'_, GameBananaCatalogState>,
+  collection_id: String,
+) -> Result<Option<CatalogCollectionDetailDto>, Error> {
+  let catalog = &state.backend()?.catalog;
+  let Some((collection, items)) = catalog.collection(collection_id).await? else {
+    return Ok(None);
+  };
+  let preview_images = catalog
+    .collection_previews(uncovered_ids(std::iter::once(&collection)))
+    .await?
+    .remove(&collection.collection_id)
+    .unwrap_or_default();
+  let heroes = catalog
+    .collection_heroes(vec![collection.collection_id.clone()])
+    .await?
+    .remove(&collection.collection_id)
+    .unwrap_or_default();
+  Ok(Some(CatalogCollectionDetailDto {
+    collection: CatalogCollectionDto::new(
+      &collection,
+      weekly_featured(&catalog.collections().await?, current_week())
+        .contains(&collection.collection_id),
+      preview_images,
+      heroes,
+    ),
+    text: collection.text,
+    items: items
+      .iter()
+      .filter_map(|item| item.to_slug().ok())
+      .collect(),
+  }))
+}
+
+fn uncovered_ids<'a>(collections: impl Iterator<Item = &'a CatalogCollection>) -> Vec<String> {
+  collections
+    .filter(|collection| collection.cover_url.is_none())
+    .map(|collection| collection.collection_id.clone())
+    .collect()
+}
+
+#[tauri::command]
+pub async fn get_gamebanana_submission_detail(
+  state: State<'_, GameBananaCatalogState>,
+  policy: State<'_, super::policy::PolicyState>,
+  remote_id: String,
+) -> Result<CatalogModDto, Error> {
+  let backend = state.backend()?;
+  let submission = parse_submission(&remote_id)?;
+  let cancel = CancellationToken::new();
+  let mut mod_data = match backend.client.profile(&submission, &cancel).await {
+    Ok(profile) => {
+      let mut normalized =
+        normalize_profile(&profile, submission.submission_type).ok_or_else(|| {
+          Error::ProviderInvalidResponse("submission is not publicly available".to_string())
+        })?;
+      // A profile names only its category and that category's parent, which is not the
+      // root in deeper trees (Model Replacement > NPCs > Troopers). The sync stored the
+      // index root category.
+      match backend.catalog.get(submission.clone()).await {
+        Ok(Some(cached)) => normalized.category = cached.category,
+        Ok(None) => {}
+        Err(error) => log::warn!("Could not read the cached record for {remote_id}: {error}"),
+      }
+      // Caching the profile is incidental; a busy catalog must not hide a page we already have.
+      if let Err(error) = backend
+        .catalog
+        .upsert_records(vec![record_from_profile(
+          submission,
+          &profile,
+          normalized.clone(),
+        )])
+        .await
+      {
+        log::warn!("Could not cache the GameBanana profile for {remote_id}: {error}");
+      }
+      CatalogModDto::from_profile(&profile, normalized)
+    }
+    Err(provider_error) => {
+      log::warn!(
+        "GameBanana profile fetch failed for {remote_id}, using the cached record: {provider_error}"
+      );
+      backend
+        .catalog
+        .get(submission)
+        .await?
+        .map(CatalogModDto::from_record)
+        .transpose()?
+        .ok_or(provider_error)?
+    }
+  };
+  if !policy.apply_to_mod(&mut mod_data)? {
+    return Err(Error::InvalidInput(
+      "This submission is unavailable by policy".to_string(),
+    ));
+  }
+  Ok(mod_data)
+}
+
+#[tauri::command]
+pub async fn get_gamebanana_submission_comments(
+  state: State<'_, GameBananaCatalogState>,
+  policy: State<'_, super::policy::PolicyState>,
+  remote_id: String,
+  page: u32,
+) -> Result<CatalogCommentsDto, Error> {
+  let backend = state.backend()?;
+  let submission = allowed_submission(&policy, &remote_id)?;
+  let cancel = CancellationToken::new();
+  match backend.client.posts(&submission, page, &cancel).await? {
+    ApiResponse::Ok(posts) => Ok(CatalogCommentsDto::from_page(&posts, page)),
+    ApiResponse::Rejected { code } if code == "COMMENT_MODE_HIDDEN" => {
+      Ok(CatalogCommentsDto::hidden(page))
+    }
+    ApiResponse::Rejected { code } => Err(Error::ProviderInvalidResponse(format!(
+      "comments are unavailable: {code}"
+    ))),
+  }
+}
+
+#[tauri::command]
+pub async fn get_gamebanana_submission_changelog(
+  state: State<'_, GameBananaCatalogState>,
+  policy: State<'_, super::policy::PolicyState>,
+  remote_id: String,
+  page: u32,
+) -> Result<CatalogChangelogDto, Error> {
+  let backend = state.backend()?;
+  let submission = allowed_submission(&policy, &remote_id)?;
+  let cancel = CancellationToken::new();
+  let updates = backend.client.updates(&submission, page, &cancel).await?;
+  Ok(CatalogChangelogDto::from_page(&updates, page))
+}
+
+#[tauri::command]
+pub async fn get_gamebanana_submission_files(
+  state: State<'_, GameBananaCatalogState>,
+  policy: State<'_, super::policy::PolicyState>,
+  remote_id: String,
+) -> Result<CatalogDownloadsDto, Error> {
+  submission_files(&state, &policy, &remote_id).await
+}
+
+#[tauri::command]
+pub async fn resolve_gamebanana_download_candidates(
+  state: State<'_, GameBananaCatalogState>,
+  policy: State<'_, super::policy::PolicyState>,
+  remote_id: String,
+) -> Result<CatalogDownloadsDto, Error> {
+  submission_files(&state, &policy, &remote_id).await
+}
+
+/// Returns the timestamp of the newest change that counts as an update, if any.
+/// Installs that recorded their file ids only react to changes in those files,
+/// so optional files added to the same submission don't flag an update.
+fn detect_update(snapshot: &UpdateSnapshot, installed: &InstalledSubmissionDto) -> Option<i64> {
+  let newest_file = snapshot
+    .files
+    .iter()
+    .filter_map(|file| file.date_added)
+    .max();
+  let selected = installed
+    .selected_file_ids
+    .iter()
+    .filter_map(|id| id.parse::<u64>().ok())
+    .collect::<Vec<_>>();
+  if selected.is_empty() {
+    let latest = newest_file.map_or(snapshot.remote_updated_at, |file| {
+      file.max(snapshot.remote_updated_at)
+    });
+    return (latest > installed.installed_at).then_some(latest);
+  }
+
+  // Page edits bump remote_updated_at, so a skipped update keys off file dates.
+  let changed_at = snapshot
+    .files
+    .iter()
+    .filter(|file| selected.contains(&file.id))
+    .filter_map(|file| file.date_added)
+    .filter(|added| *added > installed.installed_at)
+    .max();
+  let selected_removed = selected
+    .iter()
+    .any(|id| !snapshot.files.iter().any(|file| file.id == *id));
+  if !selected_removed {
+    return changed_at;
+  }
+  changed_at.max(replacement_added_at(snapshot, installed, &selected))
+}
+
+/// Archived files drop out of the snapshot and GameBanana doesn't link a file
+/// to its newer version, so a missing selected file only counts as replaced
+/// when a newer upload clearly takes its place.
+fn replacement_added_at(
+  snapshot: &UpdateSnapshot,
+  installed: &InstalledSubmissionDto,
+  selected: &[u64],
+) -> Option<i64> {
+  let newer = snapshot.files.iter().filter(|file| {
+    !selected.contains(&file.id)
+      && file
+        .date_added
+        .is_some_and(|added| added > installed.installed_at)
+  });
+  if installed.selected_file_names.is_empty() && selected.len() == 1 && snapshot.files.len() == 1 {
+    return newer.filter_map(|file| file.date_added).max();
+  }
+  let missing = installed
+    .selected_file_names
+    .iter()
+    .filter(|name| !snapshot.files.iter().any(|file| &file.name == *name))
+    .map(|name| upload_base_name(name))
+    .collect::<Vec<_>>();
+  newer
+    .filter(|file| missing.contains(&upload_base_name(&file.name)))
+    .filter_map(|file| file.date_added)
+    .max()
+}
+
+// GameBanana tells uploads that share a file name apart with a random `_xxxxx`
+// suffix, so a re-uploaded pack keeps its name up to that suffix. Matches
+// `uploadBaseName` in update-download-selection.ts.
+fn upload_base_name(name: &str) -> String {
+  let name = name.to_lowercase();
+  if let Some((stem, extension)) = name.rsplit_once('.')
+    && !extension.is_empty()
+    && let Some((base, suffix)) = stem.rsplit_once('_')
+    && suffix.len() == 5
+    && suffix.bytes().all(|byte| byte.is_ascii_hexdigit())
+  {
+    return format!("{base}.{extension}");
+  }
+  name
+}
+
+const UPDATE_CACHE_TTL_SECS: u64 = 6 * 60 * 60;
+
+#[tauri::command]
+pub async fn check_gamebanana_catalog_updates(
+  state: State<'_, GameBananaCatalogState>,
+  policy: State<'_, super::policy::PolicyState>,
+  submissions: Vec<InstalledSubmissionDto>,
+) -> Result<CatalogUpdatesDto, Error> {
+  let backend = state.backend()?;
+  // Observers can overlap while installation changes the query key. Recheck
+  // the cache after the preceding caller has finished populating it.
+  let _update_check = backend.update_check.lock().await;
+  let now = unix_timestamp();
+  let mut resolved = Vec::new();
+  let mut pending = Vec::new();
+  let mut unknown = Vec::new();
+  for installed in submissions {
+    let submission = parse_submission(&installed.remote_id)?;
+    if resolved.iter().any(
+      |(existing, _, _): &(
+        SubmissionRef,
+        InstalledSubmissionDto,
+        crate::providers::gamebanana::UpdateSnapshot,
+      )| existing == &submission,
+    ) || pending
+      .iter()
+      .any(|(existing, _): &(SubmissionRef, InstalledSubmissionDto)| existing == &submission)
+    {
+      continue;
+    }
+    match backend.catalog.cached_update(submission.clone()).await? {
+      Some(cached) if now.saturating_sub(cached.checked_at) < UPDATE_CACHE_TTL_SECS => {
+        resolved.push((submission, installed, cached.snapshot));
+      }
+      _ => pending.push((submission, installed)),
+    }
+  }
+
+  for submission_type in crate::providers::SubmissionType::ALL {
+    let matching = pending
+      .iter()
+      .filter(|(submission, _)| submission.submission_type == submission_type)
+      .cloned()
+      .collect::<Vec<_>>();
+    for batch in matching.chunks(50) {
+      let identities = batch
+        .iter()
+        .map(|(submission, _)| submission.clone())
+        .collect::<Vec<_>>();
+      match backend
+        .client
+        .bulk_updates(&identities, &CancellationToken::new())
+        .await
+      {
+        Ok(snapshots) => {
+          for ((submission, installed), snapshot) in batch.iter().cloned().zip(snapshots) {
+            if let Some(snapshot) = snapshot {
+              backend
+                .catalog
+                .save_cached_update(submission.clone(), snapshot.clone(), now)
+                .await?;
+              resolved.push((submission, installed, snapshot));
+            } else {
+              unknown.push(
+                submission
+                  .to_slug()
+                  .map_err(|error| Error::InvalidInput(error.to_string()))?,
+              );
+            }
+          }
+        }
+        Err(error) => {
+          log::warn!("GameBanana bulk update check failed: {error}");
+          for (submission, installed) in batch.iter().cloned() {
+            if let Some(cached) = backend.catalog.cached_update(submission.clone()).await? {
+              resolved.push((submission, installed, cached.snapshot));
+            } else {
+              unknown.push(
+                submission
+                  .to_slug()
+                  .map_err(|error| Error::InvalidInput(error.to_string()))?,
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
+  let mut updates = Vec::new();
+  for (submission, installed, snapshot) in resolved {
+    if let Some(updated_at) = detect_update(&snapshot, &installed)
+      && let Some(record) = backend.catalog.get(submission).await?
+    {
+      let mut mod_data = CatalogModDto::from_record(record)?;
+      if !policy.apply_to_mod(&mut mod_data)? || !mod_data.downloadable {
+        continue;
+      }
+      updates.push(CatalogUpdateDto {
+        r#mod: mod_data,
+        updated_at,
+        downloads: snapshot
+          .files
+          .into_iter()
+          .map(CatalogDownloadDto::from)
+          .collect(),
+      });
+    }
+  }
+  Ok(CatalogUpdatesDto { updates, unknown })
+}
+
+#[tauri::command]
+pub async fn inspect_gamebanana_catalog_state(
+  state: State<'_, GameBananaCatalogState>,
+) -> Result<CatalogSyncStatusDto, Error> {
+  match state.backend() {
+    Ok(backend) => inspect_ready_state(&backend, None).await,
+    Err(_) => Ok(CatalogSyncStatusDto {
+      sync_phase: None,
+      sync_percentage: None,
+      available: false,
+      count: 0,
+      stale: true,
+      last_incremental_at: None,
+      last_full_sync_at: None,
+      outcome: None,
+      unavailable_reason: state.unavailable_reason(),
+    }),
+  }
+}
+
+#[tauri::command]
+pub async fn resolve_legacy_sound_ids(
+  state: State<'_, GameBananaCatalogState>,
+  ids: Vec<String>,
+) -> Result<Option<Vec<String>>, Error> {
+  state.backend()?.catalog.legacy_sound_ids(ids).await
+}
+
+#[tauri::command]
+pub async fn clear_gamebanana_catalog(
+  state: State<'_, GameBananaCatalogState>,
+) -> Result<(), Error> {
+  state.backend()?.clear().await
+}
+
+#[tauri::command]
+pub async fn invalidate_gamebanana_catalog_state(
+  state: State<'_, GameBananaCatalogState>,
+) -> Result<(), Error> {
+  state.backend()?.catalog.invalidate_sync_state().await
+}
+
+async fn submission_files(
+  state: &State<'_, GameBananaCatalogState>,
+  policy: &State<'_, super::policy::PolicyState>,
+  remote_id: &str,
+) -> Result<CatalogDownloadsDto, Error> {
+  policy.ensure_download_allowed(remote_id)?;
+  let backend = state.backend()?;
+  let submission = parse_submission(remote_id)?;
+  let page = backend
+    .client
+    .download_page(&submission, &CancellationToken::new())
+    .await?;
+  if page.is_trashed || page.is_withheld {
+    return Err(Error::ProviderInvalidResponse(
+      "submission files are not publicly available".to_string(),
+    ));
+  }
+  let downloads = page
+    .files
+    .into_iter()
+    .map(CatalogDownloadDto::from)
+    .collect::<Vec<_>>();
+  let count = u64::try_from(downloads.len())
+    .map_err(|_| Error::ProviderInvalidResponse("too many submission files".to_string()))?;
+  Ok(CatalogDownloadsDto { downloads, count })
+}
+
+async fn inspect_ready_state(
+  backend: &state::CatalogBackend,
+  outcome: Option<String>,
+) -> Result<CatalogSyncStatusDto, Error> {
+  let last_incremental_at = timestamp_state(&backend.catalog, LAST_INCREMENTAL_AT).await?;
+  let last_full_sync_at = timestamp_state(&backend.catalog, LAST_FULL_SYNC_AT).await?;
+  let (sync_phase, sync_percentage) = backend.sync_progress().await;
+  Ok(CatalogSyncStatusDto {
+    sync_phase,
+    sync_percentage,
+    available: true,
+    count: backend.catalog.count_visible().await?,
+    stale: is_stale(last_incremental_at.or(last_full_sync_at)),
+    last_incremental_at,
+    last_full_sync_at,
+    outcome,
+    unavailable_reason: None,
+  })
+}
+
+async fn catalog_is_stale(
+  catalog: &crate::providers::gamebanana::catalog::Catalog,
+) -> Result<bool, Error> {
+  let last_incremental_at = timestamp_state(catalog, LAST_INCREMENTAL_AT).await?;
+  let last_full_sync_at = timestamp_state(catalog, LAST_FULL_SYNC_AT).await?;
+  Ok(is_stale(last_incremental_at.or(last_full_sync_at)))
+}
+
+async fn timestamp_state(
+  catalog: &crate::providers::gamebanana::catalog::Catalog,
+  key: &'static str,
+) -> Result<Option<u64>, Error> {
+  Ok(
+    catalog
+      .state(key)
+      .await?
+      .and_then(|value| value.parse().ok()),
+  )
+}
+
+fn is_stale(timestamp: Option<u64>) -> bool {
+  let now = unix_timestamp();
+  timestamp.is_none_or(|value| now.saturating_sub(value) >= STALE_AFTER.as_secs())
+}
+
+fn unix_timestamp() -> u64 {
+  SystemTime::now()
+    .duration_since(UNIX_EPOCH)
+    .unwrap_or_default()
+    .as_secs()
+}
+
+fn allowed_submission(
+  policy: &super::policy::PolicyState,
+  remote_id: &str,
+) -> Result<SubmissionRef, Error> {
+  let submission = parse_submission(remote_id)?;
+  if policy
+    .unavailable_slugs()?
+    .iter()
+    .any(|slug| slug == remote_id)
+  {
+    return Err(Error::InvalidInput(
+      "This submission is unavailable by policy".to_string(),
+    ));
+  }
+  Ok(submission)
+}
+
+fn parse_submission(remote_id: &str) -> Result<SubmissionRef, Error> {
+  let submission = SubmissionRef::parse_slug(remote_id)
+    .map_err(|_| Error::ProviderInvalidResponse("invalid submission identity".to_string()))?;
+  if submission.provider != crate::providers::SubmissionProvider::Gamebanana {
+    return Err(Error::ProviderInvalidResponse(
+      "operation requires a GameBanana submission".to_string(),
+    ));
+  }
+  Ok(submission)
+}
+
+fn record_from_profile(
+  submission: SubmissionRef,
+  profile: &crate::providers::gamebanana::Profile,
+  normalized: crate::providers::gamebanana::NormalizedSubmission,
+) -> CatalogRecord {
+  CatalogRecord {
+    submission,
+    name: normalized.name,
+    author: normalized.author,
+    author_remote_id: profile
+      .submitter
+      .as_ref()
+      .and_then(|submitter| (submitter.id > 0).then(|| submitter.id.to_string())),
+    description: normalized.description,
+    profile_url: profile.profile_url.clone(),
+    category: normalized.category,
+    hero: normalized.hero,
+    is_audio: normalized.is_audio,
+    is_map: normalized.is_map,
+    is_nsfw: normalized.is_nsfw,
+    is_obsolete: normalized.is_obsolete,
+    is_tombstoned: false,
+    is_hydrated: true,
+    has_files: !profile.files.is_empty(),
+    download_count: normalized.download_count,
+    likes: normalized.likes,
+    images: profile.preview_media.image_urls(),
+    thumbnail_url: profile.preview_media.thumbnail_url(),
+    remote_added_at: normalized.remote_added_at,
+    remote_updated_at: normalized.remote_updated_at,
+    files_updated_at: profile
+      .files
+      .iter()
+      .filter_map(|file| file.date_added)
+      .max()
+      .unwrap_or_default(),
+    last_seen_snapshot: None,
+    audio_url: profile.preview_media.audio_url(),
+    tags: crate::providers::gamebanana::parse_tags(&profile.tags),
+    development_state: profile.development_state.clone(),
+    completion_percentage: profile.completion_percentage,
+  }
+}
+
+fn sync_outcome_name(outcome: SyncOutcome) -> &'static str {
+  match outcome {
+    SyncOutcome::Full => "full",
+    SyncOutcome::Incremental => "incremental",
+    SyncOutcome::Throttled => "throttled",
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use crate::providers::gamebanana::SubmissionFile;
+
+  fn file(id: u64, date_added: i64) -> SubmissionFile {
+    SubmissionFile {
+      id,
+      name: format!("file-{id}.zip"),
+      size: 0,
+      date_added: Some(date_added),
+      download_url: String::new(),
+      md5: None,
+      description: None,
+      is_archived: false,
+    }
+  }
+
+  fn installed(installed_at: i64, selected: &[&str]) -> InstalledSubmissionDto {
+    InstalledSubmissionDto {
+      remote_id: "Mod-1".into(),
+      installed_at,
+      selected_file_ids: selected.iter().map(|id| (*id).to_string()).collect(),
+      selected_file_names: selected.iter().map(|id| format!("file-{id}.zip")).collect(),
+    }
+  }
+
+  fn renamed(mut file: SubmissionFile, name: &str) -> SubmissionFile {
+    file.name = name.into();
+    file
+  }
+
+  fn snapshot(remote_updated_at: i64, files: Vec<SubmissionFile>) -> UpdateSnapshot {
+    UpdateSnapshot {
+      remote_updated_at,
+      files,
+    }
+  }
+
+  #[test]
+  fn new_optional_file_does_not_flag_selected_install() {
+    let snapshot = snapshot(300, vec![file(1, 100), file(2, 300)]);
+    assert_eq!(detect_update(&snapshot, &installed(200, &["1"])), None);
+  }
+
+  #[test]
+  fn newer_selected_file_flags_update() {
+    let snapshot = snapshot(300, vec![file(1, 300), file(2, 100)]);
+    assert_eq!(detect_update(&snapshot, &installed(200, &["1"])), Some(300));
+  }
+
+  #[test]
+  fn an_unrelated_lone_file_is_not_a_replacement() {
+    let snapshot = snapshot(250, vec![file(2, 300)]);
+    assert_eq!(detect_update(&snapshot, &installed(200, &["1"])), None);
+  }
+
+  #[test]
+  fn archived_selected_file_without_replacement_does_not_flag() {
+    let snapshot = snapshot(300, vec![file(2, 100), file(3, 300)]);
+    assert_eq!(detect_update(&snapshot, &installed(200, &["1"])), None);
+  }
+
+  #[test]
+  fn reupload_with_same_base_name_flags_update() {
+    let mut installed = installed(200, &["1"]);
+    installed.selected_file_names = vec!["Pack_1a2b3.zip".into()];
+    let snapshot = snapshot(
+      300,
+      vec![renamed(file(2, 300), "pack_4c5d6.zip"), file(3, 100)],
+    );
+    assert_eq!(detect_update(&snapshot, &installed), Some(300));
+  }
+
+  #[test]
+  fn install_without_file_ids_uses_any_change() {
+    let snapshot = snapshot(250, vec![file(1, 100)]);
+    assert_eq!(detect_update(&snapshot, &installed(200, &[])), Some(250));
+    assert_eq!(detect_update(&snapshot, &installed(300, &[])), None);
+  }
+}

@@ -1,0 +1,1960 @@
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "./plugins/themes/pre-defined/remlock/remlock.css";
+@import "./plugins/themes/pre-defined/oled/oled.css";
+@import "./plugins/themes/pre-defined/gridline/gridline.css";
+@import "./plugins/themes/pre-defined/coding/coding.css";
+@import "./plugins/themes/pre-defined/seasonal/seasonal.css";
+@import "./plugins/themes/pre-defined/french/french.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .gamebanana-description .GreenColor {
+    @apply text-green-700 dark:text-green-400;
+  }
+
+  .gamebanana-description .RedColor {
+    @apply text-red-700 dark:text-red-400;
+  }
+
+  .gamebanana-description .BlueColor {
+    @apply text-blue-700 dark:text-blue-400;
+  }
+
+  .gamebanana-description .YellowColor {
+    @apply text-yellow-700 dark:text-yellow-400;
+  }
+
+  .gamebanana-description .OrangeColor {
+    @apply text-orange-700 dark:text-orange-400;
+  }
+
+  .gamebanana-description .PurpleColor {
+    @apply text-purple-700 dark:text-purple-400;
+  }
+
+  .gamebanana-description .GrayColor,
+  .gamebanana-description .GreyColor {
+    @apply text-neutral-600 dark:text-neutral-400;
+  }
+
+  .gamebanana-description .SelectedElement {
+    @apply font-semibold text-foreground underline decoration-primary/50 decoration-2 underline-offset-2;
+  }
+
+  .gamebanana-description del,
+  .gamebanana-description s {
+    text-decoration-line: line-through;
+    text-decoration-thickness: 1px;
+    opacity: 0.85;
+  }
+
+  .gamebanana-description ul {
+    @apply my-2 list-disc pl-6;
+  }
+
+  .gamebanana-description ol {
+    @apply my-2 list-decimal pl-6;
+  }
+
+  .gamebanana-description li {
+    @apply py-0.5;
+  }
+
+  .gamebanana-description ul ul {
+    list-style-type: circle;
+  }
+
+  .gamebanana-description ul ul ul {
+    list-style-type: square;
+  }
+
+  .gamebanana-description code {
+    @apply cursor-pointer rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.875em] text-foreground;
+  }
+
+  .gamebanana-description pre {
+    @apply my-3 cursor-pointer overflow-x-auto rounded-md border border-border bg-muted p-3 font-mono text-sm text-foreground;
+  }
+
+  .gamebanana-description pre code {
+    @apply border-0 bg-transparent p-0 text-sm;
+  }
+}
+
+@layer utilities {
+  .ease-dmm-smooth {
+    transition-timing-function: var(--ease-dmm-smooth);
+  }
+}
+
+/* Font Face Declarations */
+@font-face {
+  font-family: "Forevs Demo";
+  src: url("./assets/fonts/primary/forevsdemo-medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Forevs Demo";
+  src: url("./assets/fonts/primary/forevsdemo-mediumitalic.otf")
+    format("opentype");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Forevs Demo";
+  src: url("./assets/fonts/primary/forevsdemo-bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Forevs Demo";
+  src: url("./assets/fonts/primary/forevsdemo-bolditalic.otf")
+    format("opentype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --ease-dmm-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+    --background: 20 9% 6%;
+    --foreground: 38 65% 97%;
+    --card: 20 8% 9%;
+    --card-foreground: 38 65% 97%;
+    --popover: 20 9% 6%;
+    --popover-foreground: 38 65% 97%;
+    --primary: 42 60% 84%;
+    --primary-foreground: 20 9% 6%;
+    /* Healthy status icons keep the stock accent; themes must not override this. */
+    --status-ok: 42 60% 84%;
+    --secondary: 15 10% 16%;
+    --secondary-foreground: 41.6 60% 63%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 38 65% 97%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 38 65% 97%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 15 10% 16%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --radius: 0.5rem;
+
+    --sidebar-background: 20 9% 6%;
+    --sidebar-foreground: 38 65% 97%;
+    --sidebar-primary: 42 60% 84%;
+    --sidebar-primary-foreground: 0 0% 9%;
+    --sidebar-accent: 42 60% 84%;
+    --sidebar-accent-foreground: 15 10% 16%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .light {
+    --background: 0 0% 100%;
+    --foreground: 15 10% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 15 10% 16%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 15 10% 16%;
+    --primary: 42 60% 84%;
+    --primary-foreground: 20 9% 6%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 15 10% 16%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 15 10% 16%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 15 10% 16%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+
+    --toast-background: 15 10% 13%;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 15 10% 16%;
+    --sidebar-primary: 42 60% 84%;
+    --sidebar-primary-foreground: 20 9% 6%;
+    --sidebar-accent: 0 0% 96.1%;
+    --sidebar-accent-foreground: 15 10% 16%;
+    --sidebar-border: 0 0% 89.8%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 20 9% 6%;
+    --foreground: 38 65% 97%;
+    --card: 20 8% 9%;
+    --card-foreground: 38 65% 97%;
+    --popover: 20 9% 6%;
+    --popover-foreground: 38 65% 97%;
+    --primary: 42 60% 84%;
+    --primary-foreground: 20 9% 6%;
+    --secondary: 15 10% 16%;
+    --secondary-foreground: 41.6 60% 63%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 38 65% 97%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 38 65% 97%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 15 10% 16%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --toast-background: 15 10% 13%;
+
+    --sidebar-background: 20 9% 6%;
+    --sidebar-foreground: 38 65% 97%;
+    --sidebar-primary: 42 60% 84%;
+    --sidebar-primary-foreground: 0 0% 9%;
+    --sidebar-accent: 42 60% 84%;
+    --sidebar-accent-foreground: 15 10% 16%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border min-h-0 min-w-0;
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary) / 0.35) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 3px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.3);
+    border-radius: 3px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.5);
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-optical-sizing: auto;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  /* SVG internals are excluded: every icon path ran its own transition on hover, which made the
+     sidebar repaint on every frame. */
+  :where(*:not(svg, svg *)) {
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease,
+      border-color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .light img[src*=".svg"],
+  .light svg {
+    filter: invert(0.2);
+  }
+
+  .light img[src*="inverted"],
+  .light svg.inverted {
+    filter: invert(0.8);
+  }
+}
+
+/* Onboarding Step Transitions */
+@keyframes onboarding-step-enter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes onboarding-step-exit {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+.onboarding-step-enter {
+  animation: onboarding-step-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Onboarding Connection Pulse */
+@keyframes onboarding-pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  80% {
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.onboarding-pulse-ring {
+  animation: onboarding-pulse-ring 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.onboarding-pulse-ring-delayed {
+  animation: onboarding-pulse-ring 1.8s cubic-bezier(0.4, 0, 0.2, 1) 0.6s
+    infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-step-enter {
+    animation: none;
+  }
+  .onboarding-pulse-ring,
+  .onboarding-pulse-ring-delayed {
+    animation: none;
+  }
+}
+
+/* Feature hints: the pulse on the highlighted control and the drawn arrow */
+@keyframes feature-hint-pulse {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px hsl(var(--primary) / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+  }
+}
+
+@keyframes feature-hint-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+[data-feature-hint] {
+  outline: 2px solid hsl(var(--primary) / 0.8);
+  outline-offset: -2px;
+  animation: feature-hint-pulse 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.feature-hint-arrow {
+  /* Keeps the stroke readable where it crosses text or artwork. */
+  filter: drop-shadow(0 0 2px hsl(var(--background)))
+    drop-shadow(0 0 1px hsl(var(--background)));
+}
+
+.feature-hint-arrow path {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: feature-hint-draw 500ms ease-out 120ms forwards;
+}
+
+.feature-hint-arrow path + path {
+  animation-delay: 520ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-feature-hint] {
+    animation: none;
+  }
+  .feature-hint-arrow path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Verified author: the seal stamps in once, then a ring ripples out */
+@keyframes verified-seal-stamp {
+  from {
+    transform: scale(1.8) rotate(-20deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes verified-seal-ripple {
+  from {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.verified-seal {
+  filter: drop-shadow(0 0 6px hsl(var(--primary) / 0.45));
+  animation: verified-seal-stamp 450ms cubic-bezier(0.16, 1, 0.3, 1) 150ms
+    backwards;
+}
+
+.verified-seal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid hsl(var(--primary));
+  opacity: 0;
+  pointer-events: none;
+  animation: verified-seal-ripple 700ms cubic-bezier(0.16, 1, 0.3, 1) 450ms;
+}
+
+.verified-seal svg {
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.verified-seal:hover svg,
+.verified-seal:focus-visible svg {
+  transform: rotate(18deg) scale(1.1);
+}
+
+.verified-seal:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+
+.verified-avatar-ring {
+  box-shadow:
+    0 0 0 2px hsl(var(--background)),
+    0 0 0 4px hsl(var(--primary) / 0.85),
+    0 0 28px 4px hsl(var(--primary) / 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verified-seal,
+  .verified-seal::after,
+  .verified-seal svg {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Occult Geometry Animations */
+@keyframes occult-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes occult-rotate-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes occult-pulse-a {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes occult-pulse-b {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Stepped to about 10 updates a second: the motion is too slow to see the steps, and a smooth
+   animation makes the compositor redraw the whole window on every display refresh. */
+.occult-rotate-slow {
+  animation: occult-rotate 240s steps(2400) infinite;
+}
+
+.occult-rotate-reverse {
+  animation: occult-rotate-reverse 300s steps(3000) infinite;
+}
+
+.occult-pulse-a {
+  animation: occult-pulse-a 12s steps(60) infinite;
+}
+
+.occult-pulse-b {
+  animation: occult-pulse-b 16s steps(80) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .occult-rotate-slow,
+  .occult-rotate-reverse {
+    animation: none;
+  }
+  .occult-pulse-a,
+  .occult-pulse-b {
+    animation: none;
+  }
+}
+
+/* Announcements Ticker */
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  animation: ticker-scroll 60s linear infinite;
+  will-change: transform;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker {
+    animation: none;
+  }
+}
+
+/* Featured Mods Carousel autoplay progress */
+@keyframes featured-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.featured-progress {
+  animation: featured-progress linear forwards;
+}
+
+@keyframes featured-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.featured-fade-in {
+  animation: featured-fade-in 450ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featured-fade-in {
+    animation: none;
+  }
+}
+
+.featured-carousel[data-offscreen] .featured-progress,
+.featured-carousel:hover .featured-progress,
+.featured-carousel:has(:focus-visible) .featured-progress {
+  animation-play-state: paused;
+}
+
+@keyframes featured-eq {
+  0%,
+  100% {
+    height: 0.375rem;
+  }
+  50% {
+    height: 1rem;
+  }
+}
+
+.featured-eq {
+  animation: featured-eq 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featured-eq {
+    animation: none;
+    height: 0.75rem;
+  }
+}
+
+/* Downloads Progress Shimmer */
+@keyframes downloads-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.downloads-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    hsl(var(--primary)) 0%,
+    hsl(var(--primary) / 0.55) 50%,
+    hsl(var(--primary)) 100%
+  );
+  background-size: 200% 100%;
+  animation: downloads-shimmer 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .downloads-shimmer {
+    animation: none;
+  }
+}
+
+/* Hero Conflict Swap */
+@keyframes hero-swap-left {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  50% {
+    transform: translateX(50%) scale(0.96);
+  }
+  100% {
+    transform: translateX(calc(100% + var(--hero-swap-gap, 1.5rem))) scale(1);
+  }
+}
+
+@keyframes hero-swap-right {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  50% {
+    transform: translateX(-50%) scale(0.96);
+  }
+  100% {
+    transform: translateX(calc(-100% - var(--hero-swap-gap, 1.5rem))) scale(1);
+  }
+}
+
+.hero-swap-left {
+  animation: hero-swap-left 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.hero-swap-right {
+  animation: hero-swap-right 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-swap-left,
+  .hero-swap-right {
+    animation: none !important;
+  }
+}
+
+/* Set by AppBackground when the background image covers the sidebar too. */
+.app-background-sidebar [data-sidebar="sidebar"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.app-background-sidebar [data-sidebar="sidebar"] * {
+  background-color: transparent;
+}
+
+.app-background-sidebar [data-sidebar="content"] {
+  background-color: transparent;
+}
+
+.app-background-sidebar [data-sidebar="footer"] {
+  background-color: transparent;
+}
+
+.app-background-sidebar [data-sidebar="group"] {
+  background-color: transparent;
+}
+
+.app-background-sidebar [data-sidebar="group-content"] {
+  background-color: transparent;
+}
+
+.app-background-sidebar [data-sidebar="menu"] {
+  background-color: transparent;
+}
+
+.app-background-sidebar [data-sidebar="menu-item"] {
+  background-color: transparent;
+}
+
+.app-background-sidebar [data-sidebar="menu-button"] {
+  background-color: transparent;
+}
+
+.app-background-bottom-bar [data-bottom-bar="true"],
+.app-background-top-bar [data-titlebar="true"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+/* Set by ThemeBackdrop: the theme paints behind the app, so clear the shell to let it show through. */
+.theme-backdrop-active
+  :is(
+    main,
+    .group\/sidebar-wrapper,
+    .group\/sidebar-wrapper > div,
+    [data-sidebar-header="true"],
+    [data-titlebar="true"]
+  ) {
+  background-color: transparent;
+}
+
+:is(.nightshift-theme-active, .bloodmoon-theme-active, .drututt-theme-active)
+  .occult-geometry-container {
+  display: none;
+}
+
+/* Tea Theme Styles */
+.tea-theme-active [data-sidebar="sidebar"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.tea-theme-active [data-sidebar="sidebar"] * {
+  background-color: transparent;
+}
+
+.tea-theme-active [data-sidebar="content"] {
+  background-color: transparent;
+}
+
+.tea-theme-active [data-sidebar="footer"] {
+  background-color: transparent;
+}
+
+.tea-theme-active [data-sidebar="group"] {
+  background-color: transparent;
+}
+
+.tea-theme-active [data-sidebar="group-content"] {
+  background-color: transparent;
+}
+
+.tea-theme-active [data-sidebar="menu"] {
+  background-color: transparent;
+}
+
+.tea-theme-active [data-sidebar="menu-item"] {
+  background-color: transparent;
+}
+
+.tea-theme-active [data-sidebar="menu-button"] {
+  background-color: transparent;
+}
+
+.tea-theme-active [data-bottom-bar="true"] {
+  background-color: transparent;
+  border-color: hsl(var(--border));
+}
+
+.tea-theme-active {
+  --background: 282 45% 12% / 0.72;
+  --foreground: 42 65% 94%;
+  --card: 282 45% 14% / 0.8;
+  --card-foreground: 42 65% 94%;
+  --popover: 282 45% 14% / 0.8;
+  --popover-foreground: 42 65% 94%;
+  --secondary: 282 35% 22% / 0.75;
+  --secondary-foreground: 42 65% 90%;
+  --muted: 282 30% 20% / 0.75;
+  --muted-foreground: 42 35% 70%;
+  --accent: 42 58% 78%;
+  --accent-foreground: 20 9% 6%;
+  --border: 42 62% 46%;
+  --input: 42 58% 46% / 0.45;
+  --ring: 42 55% 60%;
+  --sidebar-background: 282 52% 12% / 0.88;
+  --sidebar-foreground: 42 65% 94%;
+  --sidebar-accent: 42 58% 78%;
+  --sidebar-accent-foreground: 20 9% 6%;
+  --sidebar-border: 42 62% 44%;
+  --sidebar-primary: 42 58% 78%;
+  --sidebar-primary-foreground: 20 9% 6%;
+}
+
+.tea-theme-active body,
+.tea-theme-active main,
+.tea-theme-active .group\/sidebar-wrapper,
+.tea-theme-active .group\/sidebar-wrapper > div,
+.tea-theme-active [data-sidebar-header="true"],
+.tea-theme-active [data-titlebar="true"] {
+  background-color: transparent;
+}
+
+.tea-theme-active .ns-corners {
+  background-color: rgba(40, 18, 58, 0.32);
+}
+
+/* Nightshift Theme Styles */
+.nightshift-theme-active [data-sidebar="sidebar"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.nightshift-theme-active [data-sidebar="sidebar"] * {
+  background-color: transparent;
+}
+
+.nightshift-theme-active [data-sidebar="content"] {
+  background-color: transparent;
+}
+
+.nightshift-theme-active [data-sidebar="footer"] {
+  background-color: transparent;
+}
+
+.nightshift-theme-active [data-sidebar="group"] {
+  background-color: transparent;
+}
+
+.nightshift-theme-active [data-sidebar="group-content"] {
+  background-color: transparent;
+}
+
+.nightshift-theme-active [data-sidebar="menu"] {
+  background-color: transparent;
+}
+
+.nightshift-theme-active [data-sidebar="menu-item"] {
+  background-color: transparent;
+}
+
+.nightshift-theme-active [data-sidebar="menu-button"] {
+  background-color: transparent;
+}
+
+.nightshift-theme-active [data-bottom-bar="true"] {
+  background-color: transparent;
+  border-color: hsl(var(--border));
+}
+
+.nightshift-theme-active {
+  /* Only lines / boxes */
+  --border: 42 40% 45%;
+  --sidebar-border: 42 40% 45%;
+}
+
+/* Nightshift borders are applied via scoped .ns-frame class at runtime */
+/* Nightshift corner accents for dashboard cards (non-intrusive) */
+.nightshift-theme-active .ns-corners {
+  position: relative;
+}
+.nightshift-theme-active .ns-corners::before,
+.nightshift-theme-active .ns-corners::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: hsl(var(--border));
+  opacity: 0.9;
+}
+.nightshift-theme-active .ns-corners::before {
+  top: 10px;
+  left: 10px;
+  border-left: 2px solid;
+  border-top: 2px solid;
+  border-radius: 3px;
+}
+.nightshift-theme-active .ns-corners::after {
+  top: 10px;
+  right: 10px;
+  border-right: 2px solid;
+  border-top: 2px solid;
+  border-radius: 3px;
+}
+.nightshift-theme-active .ns-corners > *:last-child::before,
+.nightshift-theme-active .ns-corners > *:last-child::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: hsl(var(--border));
+  opacity: 0.9;
+}
+.nightshift-theme-active .ns-corners > *:last-child::before {
+  bottom: 10px;
+  left: 10px;
+  border-left: 2px solid;
+  border-bottom: 2px solid;
+  border-radius: 3px;
+}
+.nightshift-theme-active .ns-corners > *:last-child::after {
+  bottom: 10px;
+  right: 10px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  border-radius: 3px;
+}
+
+/* Bloodmoon Theme Styles */
+.bloodmoon-theme-active [data-sidebar="sidebar"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.bloodmoon-theme-active [data-sidebar="sidebar"] * {
+  background-color: transparent;
+}
+
+.bloodmoon-theme-active [data-sidebar="content"] {
+  background-color: transparent;
+}
+
+.bloodmoon-theme-active [data-sidebar="footer"] {
+  background-color: transparent;
+}
+
+.bloodmoon-theme-active [data-sidebar="group"] {
+  background-color: transparent;
+}
+
+.bloodmoon-theme-active [data-sidebar="group-content"] {
+  background-color: transparent;
+}
+
+.bloodmoon-theme-active [data-sidebar="menu"] {
+  background-color: transparent;
+}
+
+.bloodmoon-theme-active [data-sidebar="menu-item"] {
+  background-color: transparent;
+}
+
+.bloodmoon-theme-active [data-sidebar="menu-button"] {
+  background-color: transparent;
+}
+
+.bloodmoon-theme-active [data-bottom-bar="true"] {
+  background-color: transparent;
+  border-color: hsl(var(--border));
+}
+
+.bloodmoon-theme-active {
+  /* Red-black gradient lines */
+  --border: 0 84% 60%;
+  --sidebar-border: 0 84% 60%;
+}
+
+/* Bloodmoon borders are applied via scoped .bm-frame class at runtime */
+/* Bloodmoon corner accents for dashboard cards (non-intrusive) */
+.bloodmoon-theme-active .bm-corners {
+  position: relative;
+}
+.bloodmoon-theme-active .bm-corners::before,
+.bloodmoon-theme-active .bm-corners::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: hsl(var(--border));
+  opacity: 0.9;
+}
+.bloodmoon-theme-active .bm-corners::before {
+  top: 10px;
+  left: 10px;
+  border-left: 2px solid;
+  border-top: 2px solid;
+  border-radius: 3px;
+}
+.bloodmoon-theme-active .bm-corners::after {
+  top: 10px;
+  right: 10px;
+  border-right: 2px solid;
+  border-top: 2px solid;
+  border-radius: 3px;
+}
+.bloodmoon-theme-active .bm-corners > *:last-child::before,
+.bloodmoon-theme-active .bm-corners > *:last-child::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: hsl(var(--border));
+  opacity: 0.9;
+}
+.bloodmoon-theme-active .bm-corners > *:last-child::before {
+  bottom: 10px;
+  left: 10px;
+  border-left: 2px solid;
+  border-bottom: 2px solid;
+  border-radius: 3px;
+}
+.bloodmoon-theme-active .bm-corners > *:last-child::after {
+  bottom: 10px;
+  right: 10px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  border-radius: 3px;
+}
+
+/* Arcane Theme Styles */
+.arcane-theme-active [data-sidebar="sidebar"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.arcane-theme-active [data-sidebar="sidebar"] [data-slot="badge"]:hover * {
+  background-color: transparent;
+}
+
+.arcane-theme-active [data-sidebar="content"] {
+  background-color: transparent;
+}
+
+.arcane-theme-active [data-sidebar="footer"] {
+  background-color: transparent;
+}
+
+.arcane-theme-active [data-sidebar="group"] {
+  background-color: transparent;
+}
+
+.arcane-theme-active [data-sidebar="group-content"] {
+  background-color: transparent;
+}
+
+.arcane-theme-active [data-sidebar="menu"] {
+  background-color: transparent;
+}
+
+.arcane-theme-active [data-sidebar="menu-item"] {
+  background-color: transparent;
+}
+
+.arcane-theme-active [data-sidebar="menu-button"] {
+  background-color: transparent;
+}
+
+.arcane-theme-active [data-bottom-bar="true"] {
+  background-color: transparent;
+  border-color: hsl(var(--border));
+}
+
+.arcane-theme-active {
+  --background: 0 0% 4%;
+  --foreground: 0 0% 90%;
+  --card: 340 15% 6% / 0.9;
+  --card-foreground: 0 0% 90%;
+  --popover: 340 15% 6% / 0.95;
+  --popover-foreground: 0 0% 90%;
+  --secondary: 340 10% 10% / 0.85;
+  --secondary-foreground: 0 0% 85%;
+  --muted: 340 10% 12% / 0.85;
+  --muted-foreground: 0 0% 60%;
+  --primary: 348 70% 48%;
+  --primary-foreground: 0 0% 4%;
+  --accent: 348 50% 38%;
+  --accent-foreground: 0 0% 4%;
+  --border: 340 10% 16%;
+  --input: 340 10% 14% / 0.7;
+  --ring: 348 65% 45%;
+  --sidebar-background: 0 0% 4% / 0.98;
+  --sidebar-foreground: 0 0% 90%;
+  --sidebar-primary: 348 70% 48%;
+  --sidebar-primary-foreground: 0 0% 4%;
+  --sidebar-accent: 348 50% 38%;
+  --sidebar-accent-foreground: 0 0% 4%;
+  --sidebar-border: 340 10% 14%;
+}
+
+.arcane-theme-active body {
+  background-color: hsl(var(--background));
+}
+
+/* Custom Theme Styles -- sidebar children use transparent bg so the container's alpha shows through */
+.custom-theme-active [data-sidebar="content"],
+.custom-theme-active [data-sidebar="header"],
+.custom-theme-active [data-sidebar="footer"],
+.custom-theme-active [data-sidebar="group"],
+.custom-theme-active [data-sidebar="group-content"],
+.custom-theme-active [data-sidebar="menu"],
+.custom-theme-active [data-sidebar="menu-item"] {
+  background-color: transparent;
+}
+
+/* Deadlock API Theme Styles */
+.deadlock-api-theme-active [data-sidebar="sidebar"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.deadlock-api-theme-active [data-sidebar="sidebar"] * {
+  background-color: transparent;
+}
+
+.deadlock-api-theme-active [data-sidebar="content"] {
+  background-color: transparent;
+}
+
+.deadlock-api-theme-active [data-sidebar="footer"] {
+  background-color: transparent;
+}
+
+.deadlock-api-theme-active [data-sidebar="group"] {
+  background-color: transparent;
+}
+
+.deadlock-api-theme-active [data-sidebar="group-content"] {
+  background-color: transparent;
+}
+
+.deadlock-api-theme-active [data-sidebar="menu"] {
+  background-color: transparent;
+}
+
+.deadlock-api-theme-active [data-sidebar="menu-item"] {
+  background-color: transparent;
+}
+
+.deadlock-api-theme-active [data-sidebar="menu-button"] {
+  background-color: transparent;
+}
+
+.deadlock-api-theme-active [data-bottom-bar="true"] {
+  background-color: transparent;
+  border-color: hsl(var(--border));
+}
+
+.deadlock-api-theme-active body {
+  background-color: hsl(var(--background));
+}
+
+.deadlock-api-theme-active [data-sidebar-header="true"] {
+  background-color: transparent;
+}
+
+/* Electric border effect for cards */
+.deadlock-api-theme-active .dl-electric-border {
+  position: relative;
+  border-radius: 12px;
+  overflow: visible;
+}
+
+.deadlock-api-theme-active .dl-electric-border::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 14px;
+  background: linear-gradient(
+    -30deg,
+    #fa4454,
+    transparent 40%,
+    transparent 60%,
+    #fa4454
+  );
+  z-index: -1;
+  filter: blur(4px);
+  opacity: 0.8;
+  animation: dl-electric-pulse 3s ease-in-out infinite;
+}
+
+.deadlock-api-theme-active .dl-electric-border::after {
+  content: "";
+  position: absolute;
+  inset: -20px;
+  border-radius: 32px;
+  background: linear-gradient(-30deg, #fa4454, transparent, #fa4454);
+  z-index: -2;
+  filter: blur(32px);
+  opacity: 0.2;
+}
+
+@keyframes dl-electric-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+    filter: blur(4px);
+  }
+  50% {
+    opacity: 0.9;
+    filter: blur(5px);
+  }
+}
+
+/* Electric bolt flickering animation for icons */
+@keyframes dl-electric-bolt {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px rgba(250, 68, 84, 0.6))
+      drop-shadow(0 0 10px rgba(250, 68, 84, 0.25));
+  }
+  19.9% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0.75;
+    filter: drop-shadow(0 0 2px rgba(250, 68, 84, 0.3));
+  }
+  21% {
+    opacity: 1;
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(250, 68, 84, 0.7))
+      drop-shadow(0 0 14px rgba(250, 68, 84, 0.3));
+  }
+  54.5% {
+    opacity: 0.78;
+    filter: drop-shadow(0 0 2px rgba(250, 68, 84, 0.3));
+  }
+  55.5% {
+    opacity: 1;
+  }
+}
+
+.deadlock-api-theme-active .dl-electric-icon {
+  animation: dl-electric-bolt 3.5s linear infinite;
+  filter: drop-shadow(0 0 4px rgba(250, 68, 84, 0.6))
+    drop-shadow(0 0 10px rgba(250, 68, 84, 0.25));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deadlock-api-theme-active .dl-electric-border::before,
+  .deadlock-api-theme-active .dl-electric-border::after {
+    animation: none;
+    filter: none;
+  }
+  .deadlock-api-theme-active .dl-electric-icon {
+    animation: none;
+    filter: drop-shadow(0 0 2px rgba(250, 68, 84, 0.4));
+  }
+}
+
+/* Glow effect for primary elements */
+.deadlock-api-theme-active .dl-glow {
+  filter: drop-shadow(0 0 4px rgba(250, 68, 84, 0.6))
+    drop-shadow(0 0 10px rgba(250, 68, 84, 0.25));
+}
+
+/* Card hover glow effect */
+.deadlock-api-theme-active .card:hover {
+  border-color: rgba(250, 68, 84, 0.4);
+  box-shadow: 0 0 20px rgba(250, 68, 84, 0.1);
+}
+
+/* Primary button gradient */
+.deadlock-api-theme-active button[data-variant="default"],
+.deadlock-api-theme-active .btn-primary {
+  background: linear-gradient(to right, #fa4454, #ff6b7a);
+}
+
+.deadlock-api-theme-active button[data-variant="default"]:hover,
+.deadlock-api-theme-active .btn-primary:hover {
+  background: linear-gradient(to right, #e83d4c, #f05a68);
+}
+
+/* ElectricBorder component styles */
+.deadlock-api-theme-active .eb-root {
+  position: relative;
+  border-radius: inherit;
+  overflow: visible;
+  isolation: isolate;
+  height: 100%;
+}
+
+.deadlock-api-theme-active .eb-canvas-container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+.deadlock-api-theme-active .eb-canvas {
+  display: block;
+}
+
+.deadlock-api-theme-active .eb-content {
+  position: relative;
+  border-radius: inherit;
+  height: 100%;
+  z-index: 1;
+}
+
+.deadlock-api-theme-active .eb-layers {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.deadlock-api-theme-active .eb-glow-1,
+.deadlock-api-theme-active .eb-glow-2,
+.deadlock-api-theme-active .eb-background-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.deadlock-api-theme-active .eb-glow-1 {
+  border: 1px solid rgba(250, 68, 84, 0.5);
+  filter: blur(1px);
+}
+
+.deadlock-api-theme-active .eb-glow-2 {
+  border: 2px solid rgba(250, 68, 84, 0.9);
+  filter: blur(3px);
+}
+
+.deadlock-api-theme-active .eb-background-glow {
+  z-index: -1;
+  transform: scale(1.05);
+  filter: blur(20px);
+  opacity: 0.2;
+  background: linear-gradient(-30deg, #fa4454, transparent, #fa4454);
+}
+
+/* Enhanced glow for featured elements */
+.deadlock-api-theme-active .dl-featured {
+  position: relative;
+}
+
+.deadlock-api-theme-active .dl-featured::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(250, 68, 84, 0.5),
+    transparent 50%,
+    rgba(255, 107, 122, 0.3)
+  );
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.deadlock-api-theme-active .dl-featured:hover::before {
+  opacity: 1;
+}
+
+/* Sidebar glow accent */
+.deadlock-api-theme-active [data-sidebar="menu-button"][data-active="true"] {
+  box-shadow:
+    0 0 12px rgba(250, 68, 84, 0.3),
+    inset 0 0 8px rgba(250, 68, 84, 0.1);
+}
+
+/* Border glow on focus */
+.deadlock-api-theme-active *:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px rgba(250, 68, 84, 0.5),
+    0 0 8px rgba(250, 68, 84, 0.3);
+}
+
+/* default logo colors in Deadlock API theme */
+.deadlock-api-theme-active
+  [data-tauri-drag-region]
+  svg
+  circle[fill="hsl(var(--primary))"] {
+  fill: hsl(42 60% 84%) !important;
+}
+.deadlock-api-theme-active
+  [data-tauri-drag-region]
+  svg
+  path[fill="hsl(var(--primary-foreground))"] {
+  fill: hsl(20 9% 6%) !important;
+}
+.deadlock-api-theme-active
+  [data-tauri-drag-region]
+  svg
+  circle[fill="hsl(var(--secondary))"] {
+  fill: hsl(15 10% 16%) !important;
+}
+
+/* Scrollbar styling for Deadlock API theme */
+.deadlock-api-theme-active *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.deadlock-api-theme-active *::-webkit-scrollbar-track {
+  background: rgba(250, 68, 84, 0.05);
+  border-radius: 4px;
+}
+
+.deadlock-api-theme-active *::-webkit-scrollbar-thumb {
+  background: rgba(250, 68, 84, 0.4);
+  border-radius: 4px;
+}
+
+.deadlock-api-theme-active *::-webkit-scrollbar-thumb:hover {
+  background: rgba(250, 68, 84, 0.6);
+}
+
+/* Lovelock Theme Styles */
+.lovelock-theme-active {
+  --background: 300 19% 11%;
+  --foreground: 330 40% 95%;
+  --card: 296 17% 16% / 0.92;
+  --card-foreground: 330 40% 95%;
+  --popover: 296 18% 15%;
+  --popover-foreground: 330 40% 95%;
+  --secondary: 296 15% 21%;
+  --secondary-foreground: 330 35% 92%;
+  --muted: 296 14% 20%;
+  --muted-foreground: 320 15% 70%;
+  --primary: 333 100% 77%;
+  --primary-foreground: 300 25% 12%;
+  --accent: 318 31% 30%;
+  --accent-foreground: 330 40% 95%;
+  --border: 300 14% 25%;
+  --input: 300 14% 24%;
+  --ring: 333 100% 77%;
+  --sidebar-background: 300 19% 10% / 0.7;
+  --sidebar-foreground: 330 40% 95%;
+  --sidebar-primary: 333 100% 77%;
+  --sidebar-primary-foreground: 300 25% 12%;
+  --sidebar-accent: 318 31% 30%;
+  --sidebar-accent-foreground: 330 40% 95%;
+  --sidebar-border: 300 14% 22%;
+}
+
+.lovelock-theme-active body,
+.lovelock-theme-active main,
+.lovelock-theme-active .group\/sidebar-wrapper,
+.lovelock-theme-active .group\/sidebar-wrapper > div,
+.lovelock-theme-active [data-sidebar-header="true"],
+.lovelock-theme-active [data-titlebar="true"],
+.lovelock-theme-active [data-sidebar="content"],
+.lovelock-theme-active [data-sidebar="footer"],
+.lovelock-theme-active [data-sidebar="group"],
+.lovelock-theme-active [data-sidebar="group-content"],
+.lovelock-theme-active [data-sidebar="menu"],
+.lovelock-theme-active [data-sidebar="menu-item"] {
+  background-color: transparent;
+}
+
+/* Sidebar glow accent */
+.lovelock-theme-active [data-sidebar="menu-button"][data-active="true"] {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--primary) / 0.7),
+    0 0 14px hsl(var(--primary) / 0.25);
+}
+
+/* Toggles glow when on */
+.lovelock-theme-active button[role="switch"][data-state="checked"] {
+  box-shadow: 0 0 10px hsl(var(--primary) / 0.45);
+}
+
+.lovelock-theme-active *:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px hsl(var(--primary) / 0.6),
+    0 0 10px hsl(var(--primary) / 0.35);
+}
+
+.lovelock-theme-active ::selection {
+  background: hsl(var(--primary) / 0.35);
+}
+
+/* What's New Dialog Animations */
+@keyframes wn-dialog-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes wn-title-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wn-category-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes wn-feature-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.wn-dialog-enter {
+  animation: wn-dialog-enter 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.wn-title-enter {
+  animation: wn-title-enter 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+
+.wn-category-enter {
+  animation: wn-category-enter 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.wn-feature-enter {
+  animation: wn-feature-enter 0.3s ease both;
+}
+
+/* The badge strikes out the version you upgraded from, then shows the new one */
+@keyframes wn-version-strike {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes wn-version-dim {
+  to {
+    opacity: 0.45;
+  }
+}
+
+.wn-version-from {
+  position: relative;
+  animation: wn-version-dim 0.3s ease-out 0.45s both;
+}
+
+.wn-version-from::after {
+  content: "";
+  position: absolute;
+  inset-inline: -1px;
+  top: 50%;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+  animation: wn-version-strike 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+}
+
+.wn-version-arrow,
+.wn-version-to {
+  animation: wn-title-enter 0.35s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wn-version-from,
+  .wn-version-from::after,
+  .wn-version-arrow,
+  .wn-version-to {
+    animation: none;
+  }
+
+  .wn-version-from {
+    opacity: 0.45;
+  }
+}
+
+/*
+ * Chart palette for the Stats page. Its own --viz-* namespace so the app's
+ * themes keep their --chart-* vars: these steps are picked per surface (not
+ * flipped) and validated for colour-vision deficiency against the dark
+ * (#100f0e) and light (#ffffff) chart surfaces - worst adjacent pair CVD
+ * deltaE 19.2, normal vision 29.0. Dark is the default, matching :root in the
+ * UI package.
+ *
+ * Defined on the root rather than a page wrapper: dialogs and tooltips render
+ * through a portal on document.body, and a scoped class does not reach them.
+ */
+:root {
+  --viz-series-1: #3987e5;
+  --viz-series-2: #d95926;
+  --viz-positive: #3987e5;
+  --viz-negative: #e66767;
+  --viz-neutral: #383835;
+  /* Match results. Never the only cue: rows carry a W/L letter, beads a height. */
+  --viz-win: #6fcf97;
+  --viz-loss: #ec6a5e;
+  /*
+   * Status accents for the Live tab's banners and tags. One set for both
+   * themes: they sit on tinted fills of themselves, not on the bare surface.
+   */
+  --viz-danger: #f2766b;
+  --viz-caution: #f28a4b;
+  --viz-warn: #fbbf24;
+  --viz-pending: #f59e0b;
+  --viz-info: #60a5fa;
+  --viz-muted: #a3a3a3;
+  /* Live pace grades, worst to best. */
+  --viz-grade-d: var(--viz-danger);
+  --viz-grade-c: var(--viz-caution);
+  --viz-grade-b: #7dd3a0;
+  --viz-grade-a: #e0a84e;
+  --viz-grade-s: var(--viz-info);
+  /* Deadlock's own identity colours: the two teams and the three item slots. */
+  --team-0: #e0a84e;
+  --team-1: #7095e8;
+  --slot-weapon: #c8792e;
+  --slot-vitality: #5e9b4a;
+  --slot-spirit: #8e5bc9;
+}
+
+.light {
+  --viz-series-1: #2a78d6;
+  --viz-series-2: #eb6834;
+  --viz-positive: #2a78d6;
+  --viz-negative: #e34948;
+  --viz-neutral: #f0efec;
+  --viz-win: #23935a;
+  --viz-loss: #d64535;
+}
+
+/*
+ * Stats panels sit one small step above the page, the way the design layers
+ * them. Based on the page colour, not --card: some themes already lift
+ * --card, and stacking both made the panels read grey.
+ */
+.stats-surface {
+  background-color: color-mix(
+    in srgb,
+    hsl(var(--foreground)) 2.5%,
+    hsl(var(--background))
+  );
+}
+
+/*
+ * The shared chart container mutes every reference line. Stats charts use
+ * them as signal (baselines, medians, zero), so they set their own colour
+ * through --ref-stroke; the line's stroke-opacity attribute still applies.
+ */
+.stats-chart .recharts-reference-line .recharts-reference-line-line {
+  stroke: var(--ref-stroke, hsl(var(--primary)));
+}
+
+/* Stats plots sit on a faint dot grid instead of gridlines. */
+.stats-dot-grid {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, hsl(var(--foreground)) 9%, transparent) 0.9px,
+    transparent 1px
+  );
+  background-size: 14px 14px;
+  background-position: 7px 7px;
+}
+
+/* Mod Foundry: an indeterminate sweep for work whose duration is unknown
+   (parsing a pak, decoding a model). It deliberately shows no real progress —
+   the backend cannot report any — it only shows that something is happening. */
+@keyframes foundry-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+.foundry-sweep {
+  animation: foundry-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foundry-sweep {
+    animation: none;
+    transform: translateX(120%);
+    opacity: 0.6;
+  }
+}
+
+@keyframes launch-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes launch-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@keyframes launch-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes launch-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@layer utilities {
+  .animate-launch-fade-in {
+    animation: launch-fade-in 0.2s ease-out both;
+  }
+
+  .animate-launch-pop-in {
+    animation: launch-pop-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .animate-launch-check-in {
+    animation: launch-check-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1.4) both;
+  }
+
+  .animate-launch-spin {
+    animation: launch-spin 6s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-launch-fade-in,
+    .animate-launch-pop-in,
+    .animate-launch-check-in,
+    .animate-launch-spin {
+      animation: none;
+    }
+  }
+}
+
+.experimental-tour-nudge,
+.commission-nudge {
+  font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", cursive;
+  font-size: 0.875rem;
+  font-weight: 400;
+  transform: rotate(-6deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .experimental-tour-nudge,
+  .commission-nudge {
+    animation: tour-note-appear 350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .experimental-tour-nudge-arrow,
+  .commission-nudge-arrow {
+    transition: transform 180ms ease-out;
+  }
+
+  a:hover .experimental-tour-nudge-arrow,
+  a:focus-visible .experimental-tour-nudge-arrow {
+    transform: translateX(-3px) rotate(-5deg);
+  }
+
+  .commission-nudge-wrap:hover .commission-nudge-arrow,
+  .commission-nudge-wrap:focus-within .commission-nudge-arrow {
+    transform: translateY(2px);
+  }
+
+  @keyframes tour-note-appear {
+    from {
+      opacity: 0;
+      transform: translateY(3px) rotate(-2deg);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) rotate(-6deg);
+    }
+  }
+}
+
+.support-steam {
+  position: absolute;
+  bottom: 85%;
+  width: 1.5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.support-burst-heart {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .support-heart {
+    animation: support-heartbeat 1.6s cubic-bezier(0.25, 1, 0.5, 1) 0.6s 2;
+  }
+
+  .support-heart-pop {
+    animation: support-heart-pop 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .support-nudge {
+    animation: support-nudge 3.5s cubic-bezier(0.25, 1, 0.5, 1) 1.2s 2;
+    transition: transform 200ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .support-nudge:hover,
+  .support-nudge:focus-visible {
+    animation: none;
+    transform: translateY(-1px);
+  }
+
+  .support-nudge:active {
+    transform: translateY(0) scale(0.97);
+    transition-duration: 80ms;
+  }
+
+  .support-icon {
+    transition: transform 250ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .support-nudge:hover .support-icon,
+  .support-nudge:focus-visible .support-icon {
+    transform: rotate(-12deg) translateY(-1px);
+  }
+
+  .support-nudge:hover .support-steam,
+  .support-nudge:focus-visible .support-steam {
+    animation: support-steam 1.4s ease-out infinite;
+  }
+
+  .support-burst-heart {
+    animation: support-burst 750ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay)
+      both;
+  }
+
+  @keyframes support-heartbeat {
+    0%,
+    40%,
+    100% {
+      transform: scale(1);
+    }
+    10% {
+      transform: scale(1.2);
+    }
+    20% {
+      transform: scale(1);
+    }
+    30% {
+      transform: scale(1.12);
+    }
+  }
+
+  @keyframes support-heart-pop {
+    40% {
+      transform: scale(1.35);
+    }
+  }
+
+  @keyframes support-nudge {
+    0%,
+    32%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    8% {
+      transform: translateY(-3px) rotate(-3deg);
+    }
+    16% {
+      transform: translateY(-2px) rotate(2deg);
+    }
+    24% {
+      transform: translateY(0) rotate(-0.5deg);
+    }
+  }
+
+  @keyframes support-steam {
+    0% {
+      opacity: 0;
+      transform: translateY(2px) scaleY(0.6);
+    }
+    30% {
+      opacity: 0.7;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(1px, -6px) scaleY(1.2);
+    }
+  }
+
+  @keyframes support-burst {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 0) scale(0.4);
+    }
+    20% {
+      opacity: 1;
+      transform: translate(calc(-50% + var(--dx) * 0.3), -6px) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(-50% + var(--dx)), -30px) rotate(var(--rot))
+        scale(0.8);
+    }
+  }
+}

@@ -1,0 +1,28 @@
+# @deadlock-mods/hero-parser
+
+## 1.1.2
+
+### Patch Changes
+
+- Updated dependencies [cdec390]
+- Updated dependencies [cdec390]
+  - @deadlock-mods/vpk-parser@1.1.0
+
+## 1.1.1
+
+### Patch Changes
+
+- 2f18d23: Add Baba, Deadman Danny, Nurse Harrow, Rat King, Solomon and Violet to hero detection, the Skins page and the Foundry.
+
+## 1.1.0
+
+### Minor Changes
+
+- 9946781: Add hero detection for mods via VPK path analysis with conflict warnings when activating multiple mods for the same hero
+- 9946781: Add critical game path detection with warning dialog
+- 9946781: Move VPK caching and parallel detection to shared package
+
+### Patch Changes
+
+- 9946781: Fix hero detection edge cases and improve reliability
+  - @deadlock-mods/vpk-parser@1.0.1

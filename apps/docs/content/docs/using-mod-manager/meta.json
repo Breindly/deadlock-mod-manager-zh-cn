@@ -1,0 +1,23 @@
+{
+  "title": "Using Mod Manager",
+  "description": "Learn how to install and use Deadlock Mod Manager",
+  "pages": [
+    "index",
+    "installation",
+    "getting-started",
+    "interface",
+    "features",
+    "library",
+    "remote-install",
+    "fixing-mods-after-updates",
+    "finding-a-broken-mod",
+    "profiles",
+    "customization",
+    "community",
+    "settings",
+    "privacy",
+    "update-channels",
+    "troubleshooting",
+    "faq"
+  ]
+}

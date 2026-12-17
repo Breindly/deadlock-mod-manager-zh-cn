@@ -1,0 +1,19 @@
+{
+  "name": "@deadlock-mods/shared",
+  "version": "2.5.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth": "./src/auth/index.ts"
+  },
+  "scripts": {
+    "test": "vitest"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@deadlock-mods/database": "workspace:*",
+    "@deadlock-mods/typescript-config": "workspace:*",
+    "vitest": "^2.1.9"
+  }
+}

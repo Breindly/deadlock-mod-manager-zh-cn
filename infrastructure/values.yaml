@@ -1,0 +1,416 @@
+deployments:
+  mirror-service:
+    image: stormix/deadlock-mods-mirror-service:latest
+    replicas: 0
+    memory:
+      request: 512Mi
+      limit: 1Gi
+    cpu: 100m
+
+    healthCheck:
+      readiness:
+        enabled: true
+        path: /health
+        port: 3002
+        initialDelaySeconds: 5
+        periodSeconds: 5
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 3
+
+      liveness:
+        enabled: true
+        path: /health
+        port: 3002
+        initialDelaySeconds: 15
+        periodSeconds: 10
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 3
+
+      startup:
+        enabled: true
+        path: /health
+        port: 3002
+        initialDelaySeconds: 15
+        periodSeconds: 5
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 12
+
+    strategy:
+      type: RollingUpdate
+      maxUnavailable: 1
+      maxSurge: 1
+
+    restartPolicy: Always
+    terminationGracePeriodSeconds: 30
+
+    port: 3002
+  web:
+    image: stormix/deadlock-mods-api:latest
+    # Ignored while autoscaling is enabled; the HPA owns the replica count.
+    replicas: 5
+    autoscaling:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 5
+      # Percent of the CPU request.
+      targetCPUUtilization: 75
+      scaleDownStabilizationSeconds: 600
+    memory:
+      request: 1Gi
+      limit: 3Gi
+    cpu: 1000m
+
+    metrics:
+      enabled: true
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+
+    healthCheck:
+      readiness:
+        enabled: true
+        path: /health/ready
+        port: 9000
+        initialDelaySeconds: 5
+        periodSeconds: 5
+        # Generous so busy pods stay in rotation; a tight threshold pulled every pod out under load.
+        timeoutSeconds: 30
+        successThreshold: 1
+        failureThreshold: 12
+
+      liveness:
+        enabled: true
+        path: /health/live
+        port: 9000
+        initialDelaySeconds: 15
+        periodSeconds: 10
+        timeoutSeconds: 30
+        successThreshold: 1
+        failureThreshold: 5
+
+      startup:
+        enabled: true
+        path: /health/live
+        port: 9000
+        initialDelaySeconds: 0
+        periodSeconds: 5
+        timeoutSeconds: 30
+        successThreshold: 1
+        failureThreshold: 12
+
+    strategy:
+      type: RollingUpdate
+      maxUnavailable: 1
+      maxSurge: 1
+
+    restartPolicy: Always
+    terminationGracePeriodSeconds: 30
+
+    port: 9000
+
+  worker:
+    image: stormix/deadlock-mods-api:latest
+    command: pnpm start:worker
+    # The cron queue has one effective job and the mod sync takes a Postgres lock,
+    # so a second consumer only idles.
+    replicas: 1
+    memory:
+      request: 512Mi
+      limit: 3Gi
+    cpu: 100m
+
+    healthCheck:
+      readiness:
+        enabled: true
+        path: /health/ready
+        port: 9001
+        initialDelaySeconds: 5
+        periodSeconds: 10
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 3
+
+      liveness:
+        enabled: true
+        path: /health/live
+        port: 9001
+        initialDelaySeconds: 15
+        periodSeconds: 20
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 3
+
+      startup:
+        enabled: true
+        path: /health/live
+        port: 9001
+        initialDelaySeconds: 0
+        periodSeconds: 5
+        timeoutSeconds: 30
+        successThreshold: 1
+        failureThreshold: 12
+
+    strategy:
+      type: RollingUpdate
+      maxUnavailable: 0
+      maxSurge: 1
+
+    restartPolicy: Always
+    terminationGracePeriodSeconds: 300
+
+    port: 9001
+
+  bot:
+    image: stormix/deadlock-mods-bot:latest
+    env:
+      - name: DMM_GUILD_ID
+        value: "1322369530386710568"
+      - name: AI_SUPPORT_ENABLED
+        value: "false"
+      - name: LANGUAGE_MODERATION_ENABLED
+        value: "false"
+      - name: LANGUAGE_MODERATION_CHANNEL_IDS
+        value: "*"
+      - name: LANGUAGE_MODERATION_IGNORED_CHANNEL_IDS
+        value: ""
+      - name: LANGUAGE_MODERATION_MAX_WARNINGS
+        value: "3"
+      - name: LANGUAGE_MODERATION_WINDOW_MINUTES
+        value: "30"
+    replicas: 1
+    memory:
+      request: 512Mi
+      limit: 1Gi
+    cpu: 100m
+    restartPolicy: Always
+    terminationGracePeriodSeconds: 30
+    port: 3000
+
+    healthCheck:
+      readiness:
+        enabled: true
+        path: /health
+        port: 3001
+        initialDelaySeconds: 10
+        periodSeconds: 10
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 3
+
+      liveness:
+        enabled: true
+        path: /health
+        port: 3001
+        initialDelaySeconds: 60
+        periodSeconds: 20
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 5
+
+      startup:
+        enabled: true
+        path: /health
+        port: 3001
+        initialDelaySeconds: 5
+        periodSeconds: 10
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 30
+
+  lockdex:
+    image: stormix/deadlock-mods-lockdex:latest
+    replicas: 1
+    memory:
+      request: 1Gi
+      limit: 2Gi
+    cpu: 500m
+    restartPolicy: Always
+    terminationGracePeriodSeconds: 30
+    env:
+      - { name: LOCKDEX_PROCESSING_CONCURRENCY, value: "2" }
+
+    storage:
+      enabled: true
+      size: 15Gi
+      storageClass: hcloud-csi
+      mountPath: /app/temp
+      accessMode: ReadWriteOnce
+
+    healthCheck:
+      readiness:
+        enabled: true
+        command: ["pnpm", "health-check"]
+        initialDelaySeconds: 10
+        periodSeconds: 30
+        timeoutSeconds: 10
+        successThreshold: 1
+        failureThreshold: 3
+
+      liveness:
+        enabled: true
+        command: ["pnpm", "health-check"]
+        initialDelaySeconds: 60
+        periodSeconds: 30
+        timeoutSeconds: 10
+        successThreshold: 1
+        failureThreshold: 3
+
+      startup:
+        enabled: true
+        command: ["pnpm", "health-check"]
+        initialDelaySeconds: 0
+        periodSeconds: 10
+        timeoutSeconds: 10
+        successThreshold: 1
+        failureThreshold: 12
+
+  www:
+    image: stormix/deadlock-mods-www:latest
+    replicas: 1
+    memory:
+      request: 1Gi
+      limit: 2Gi
+    cpu: 100m
+
+    healthCheck:
+      readiness:
+        enabled: true
+        path: /ready
+        port: 3000
+        initialDelaySeconds: 15
+        periodSeconds: 5
+        timeoutSeconds: 10
+        successThreshold: 1
+        failureThreshold: 3
+
+      liveness:
+        enabled: true
+        path: /health
+        port: 3000
+        initialDelaySeconds: 60
+        periodSeconds: 10
+        timeoutSeconds: 10
+        successThreshold: 1
+        failureThreshold: 3
+
+      startup:
+        enabled: true
+        path: /health
+        port: 3000
+        initialDelaySeconds: 10
+        periodSeconds: 5
+        timeoutSeconds: 10
+        successThreshold: 1
+        failureThreshold: 12
+
+    strategy:
+      type: RollingUpdate
+      # Single replica: start the new pod before stopping the old one so the site stays up during releases.
+      maxUnavailable: 0
+      maxSurge: 1
+
+    restartPolicy: Always
+    terminationGracePeriodSeconds: 30
+
+    port: 3000
+
+  auth:
+    image: stormix/deadlock-mods-auth:latest
+    replicas: 2
+    memory:
+      request: 512Mi
+      limit: 1Gi
+    cpu: 300m
+
+    healthCheck:
+      readiness:
+        enabled: true
+        path: /health/ready
+        port: 3004
+        initialDelaySeconds: 5
+        periodSeconds: 5
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 3
+
+      liveness:
+        enabled: true
+        path: /health
+        port: 3004
+        initialDelaySeconds: 15
+        periodSeconds: 10
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 5
+
+      startup:
+        enabled: true
+        path: /health
+        port: 3004
+        initialDelaySeconds: 10
+        periodSeconds: 5
+        timeoutSeconds: 15
+        successThreshold: 1
+        failureThreshold: 12
+
+    strategy:
+      type: RollingUpdate
+      maxUnavailable: 1
+      maxSurge: 1
+
+    restartPolicy: Always
+    terminationGracePeriodSeconds: 30
+
+    port: 3004
+
+resources:
+  postgres:
+    replicas: 3
+    memory: 1Gi
+    cpu: 500m
+    disk: 5Gi
+    extensions:
+      - vector
+    config:
+      max_connections: "200"
+      shared_buffers: 256MB
+      effective_cache_size: 768MB
+      maintenance_work_mem: 64MB
+      checkpoint_completion_target: "0.9"
+      wal_buffers: 7864kB
+      default_statistics_target: "100"
+      random_page_cost: "1.1"
+      effective_io_concurrency: "300"
+      work_mem: 6898kB
+      huge_pages: "off"
+      min_wal_size: 1GB
+      max_wal_size: 4GB
+      pg_stat_statements.max: "10000"
+      pg_stat_statements.track: top
+  redis:
+    sentinels: 3
+    sentinel:
+      memory: 128Mi
+      cpu: 50m
+    replicas: 2
+    memory: 512Mi
+    cpu: 100m
+    disk: 1Gi
+    evictionPolicy: allkeys-lru
+
+env:
+  - {
+      name: DATABASE_URL,
+      valueFrom: { secretKeyRef: { name: deadlock-mod-manager-app, key: uri } },
+    }
+  - { name: POD_NAME, valueFrom: { fieldRef: { fieldPath: metadata.name } } }
+  - {
+      name: REDIS_URL,
+      value: "redis://deadlock-mod-manager-redis-master.default.svc:6379",
+    }
+envFrom:
+  - secretRef:
+      name: deadlock-mod-manager

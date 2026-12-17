@@ -1,0 +1,59 @@
+{
+  "fields": [
+    "name",
+    "downloads",
+    "Category().name",
+    "RootCategory().name",
+    "description",
+    "text",
+    "Files().aFiles()"
+  ],
+  "modMulticall": [
+    [
+      "Pink Drifter",
+      1,
+      "Drifter",
+      "Skins",
+      "",
+      "Gives drifter a pink retexture and pink vfx",
+      {
+        "1792166": {
+          "_idRow": 1792166,
+          "_sFile": "pink_drifter.zip",
+          "_nFilesize": 1024,
+          "_tsDateAdded": 1787320784,
+          "_sDownloadUrl": "https://gamebanana.com/dl/1792166"
+        }
+      }
+    ],
+    [
+      "Profile Win Rate",
+      229,
+      "HUD",
+      "HUD",
+      "Know your win rates without doing maths !",
+      "This mod adds an extra stat to the profile page.",
+      []
+    ]
+  ],
+  "sound": {
+    "name": "Peacemaker S1 intro over blasted",
+    "downloads": 0,
+    "Category().name": "Abilities",
+    "RootCategory().name": "Abilities",
+    "description": "",
+    "text": "redone for the intro edit",
+    "Files().aFiles()": {
+      "1835755": {
+        "_idRow": 1835755,
+        "_sFile": "intro.zip",
+        "_nFilesize": 2048,
+        "_tsDateAdded": 1791033883
+      }
+    }
+  },
+  "invalidFields": {
+    "error": "Unrecognized [fields] `bogusfield`",
+    "error_code": "INVALID_FIELDS_PARAM"
+  }
+}

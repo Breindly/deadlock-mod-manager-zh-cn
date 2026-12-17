@@ -1,0 +1,562 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+
+@source "../node_modules/@deadlock-mods/ui";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Custom Fonts */
+@font-face {
+  font-family: "Forevs Demo";
+  src: url("./assets/fonts/primary/forevsdemo-medium.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Forevs Demo";
+  src: url("./assets/fonts/primary/forevsdemo-bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  @apply bg-background text-foreground;
+
+  @media (prefers-color-scheme: dark) {
+    color-scheme: dark;
+  }
+}
+
+:root {
+  --background: 0 0% 100%;
+  --background-dark: 0 0% 95%;
+  --foreground: 15 10% 16%;
+  --card: 0 0% 100%;
+  --card-foreground: 15 10% 16%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 15 10% 16%;
+  --primary: 42 60% 84%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 0 0% 96.1%;
+  --secondary-foreground: 0 0% 9%;
+  --muted: 0 0% 96.1%;
+  --muted-foreground: 0 0% 45.1%;
+  --accent: 0 0% 96.1%;
+  --accent-foreground: 0 0% 9%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 0 0% 89.8%;
+  --input: 0 0% 89.8%;
+  --ring: 15 10% 16%;
+  --chart-1: 12 76% 61%;
+  --chart-2: 173 58% 39%;
+  --chart-3: 197 37% 24%;
+  --chart-4: 43 74% 66%;
+  --chart-5: 27 87% 67%;
+  --radius: 0.5rem;
+  --toast-background: 15 10% 13%;
+  --sidebar-background: 0 0% 98%;
+  --sidebar-foreground: 240 5.3% 26.1%;
+  --sidebar-primary: 240 5.9% 10%;
+  --sidebar-primary-foreground: 0 0% 98%;
+  --sidebar-accent: 240 4.8% 95.9%;
+  --sidebar-accent-foreground: 240 5.9% 10%;
+  --sidebar-border: 220 13% 91%;
+  --sidebar-ring: 217.2 91.2% 59.8%;
+}
+
+.dark {
+  --background: 20 9% 6%;
+  --background-dark: 20 10% 4%;
+  --foreground: 38 65% 97%;
+  --card: 20 9% 6%;
+  --card-foreground: 38 65% 97%;
+  --popover: 20 9% 6%;
+  --popover-foreground: 38 65% 97%;
+  --primary: 42 60% 84%;
+  --primary-foreground: 20 9% 6%;
+  --secondary: 15 10% 16%;
+  --secondary-foreground: 41.6 60% 63%;
+  --muted: 0 0% 14.9%;
+  --muted-foreground: 0 0% 63.9%;
+  --accent: 0 0% 14.9%;
+  --accent-foreground: 38 65% 97%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 38 65% 97%;
+  --border: 0 0% 14.9%;
+  --input: 0 0% 14.9%;
+  --ring: 15 10% 16%;
+  --chart-1: 220 70% 50%;
+  --chart-2: 160 60% 45%;
+  --chart-3: 30 80% 55%;
+  --chart-4: 280 65% 60%;
+  --chart-5: 340 75% 55%;
+  --toast-background: 15 10% 13%;
+  --sidebar-background: 20 9% 6%;
+  --sidebar-foreground: 38 65% 97%;
+  --sidebar-primary: 42 60% 84%;
+  --sidebar-primary-foreground: 0 0% 9%;
+  --sidebar-accent: 42 60% 84%;
+  --sidebar-accent-foreground: 15 10% 16%;
+  --sidebar-border: 240 3.7% 15.9%;
+  --sidebar-ring: 217.2 91.2% 59.8%;
+}
+
+@theme {
+  --font-primary: "Forevs Demo", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Surfaces and text tones from the desktop app, used by the landing page. */
+  --color-surface: #161412;
+  --color-surface-hover: #1e1b19;
+  --color-border-strong: #2e2e2e;
+  --color-border-hover: #3a3633;
+  --color-foreground-soft: #e7e2da;
+  --color-foreground-subtle: #8a8580;
+  --color-primary-hover: #f7edd5;
+  --color-online: #4ade80;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: hsl(var(--background));
+  --color-background-dark: hsl(var(--background-dark));
+  --color-foreground: hsl(var(--foreground));
+  --color-toast-background: hsl(var(--toast-background));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+  --color-sidebar: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Custom animations for 404 page */
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@layer utilities {
+  .animate-spin-slow {
+    animation: spin-slow 8s linear infinite;
+  }
+}
+
+/* Deadlock in-game shop colours, straight from citadel_shared_colors.
+   The randomizer codes every item by category with them. */
+@theme {
+  --color-dl-weapon: #e58a00;
+  --color-dl-spirit: #00ddff;
+  --color-dl-vitality: #00ff99;
+  --color-dl-souls: #70f8c1;
+  --color-dl-gold: #ffed79;
+  --color-dl-offwhite: #ffefd7;
+}
+
+@keyframes dl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes dl-sweep {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(320%) skewX(-18deg);
+  }
+}
+
+/* /v2: the fix ticker scrolls a doubled list, so -50% loops seamlessly. */
+@keyframes ticker-up {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+/* /v2 in October: one bat crosses the seasonal themes, like the Halloween theme's. */
+@keyframes bat-flight {
+  from {
+    transform: translate(-15vw, 60px) rotate(8deg);
+  }
+  45% {
+    transform: translate(45vw, -20px) rotate(-6deg);
+  }
+  to {
+    transform: translate(115vw, 30px) rotate(10deg);
+  }
+}
+
+@keyframes bat-flap {
+  50% {
+    transform: scaleY(0.35);
+  }
+}
+
+@layer utilities {
+  /* Angled corners, the way the Deadlock HUD cuts its panels. */
+  .dl-notch {
+    clip-path: polygon(
+      14px 0,
+      100% 0,
+      100% calc(100% - 14px),
+      calc(100% - 14px) 100%,
+      0 100%,
+      0 14px
+    );
+  }
+
+  .dl-notch-sm {
+    clip-path: polygon(
+      8px 0,
+      100% 0,
+      100% calc(100% - 8px),
+      calc(100% - 8px) 100%,
+      0 100%,
+      0 8px
+    );
+  }
+
+  .dl-label {
+    font-size: 0.625rem;
+    line-height: 1;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+
+  .dl-grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.16;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .animate-dl-rise {
+    animation: dl-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .animate-dl-sweep {
+    animation: dl-sweep 1.1s ease-in-out infinite;
+  }
+
+  .animate-marquee {
+    animation: marquee 45s linear infinite;
+  }
+
+  .animate-ticker-up {
+    animation: ticker-up 60s linear infinite;
+  }
+
+  .animate-bat-flight {
+    animation: bat-flight 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.4s both;
+  }
+
+  .animate-bat-flap {
+    animation: bat-flap 0.18s ease-in-out infinite;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-dl-rise,
+    .animate-dl-sweep,
+    .animate-marquee,
+    .animate-ticker-up,
+    .animate-bat-flight,
+    .animate-bat-flap {
+      animation: none;
+    }
+  }
+}
+
+/* Ported from the desktop app for the landing page app preview. */
+/* Occult Geometry Animations */
+@keyframes occult-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes occult-rotate-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes occult-pulse-a {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes occult-pulse-b {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.occult-rotate-slow {
+  animation: occult-rotate 240s linear infinite;
+}
+
+.occult-rotate-reverse {
+  animation: occult-rotate-reverse 300s linear infinite;
+}
+
+.occult-pulse-a {
+  animation: occult-pulse-a 12s ease-in-out infinite;
+}
+
+.occult-pulse-b {
+  animation: occult-pulse-b 16s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .occult-rotate-slow,
+  .occult-rotate-reverse {
+    animation: none;
+  }
+  .occult-pulse-a,
+  .occult-pulse-b {
+    animation: none;
+  }
+}
+
+.occult-static * {
+  animation: none !important;
+}
+
+::selection {
+  background: hsl(var(--primary) / 0.35);
+  color: hsl(var(--foreground));
+}
+
+/* Landing hero: the app window settles into its angle, then the install toast lands. */
+.hero-window {
+  transform: var(--hero-tilt);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-window {
+    animation: hero-window-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .hero-toast {
+    animation: hero-toast-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.9s both;
+  }
+}
+
+@keyframes hero-window-in {
+  from {
+    opacity: 0.4;
+    filter: blur(8px);
+    transform: translateY(40px) var(--hero-tilt) rotateY(-6deg);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: var(--hero-tilt);
+  }
+}
+
+@keyframes hero-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Hero toast: one install plays out after the window lands. Reduced motion shows the result. */
+.hero-toast-installing {
+  opacity: 0;
+}
+
+.hero-toast-progress {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-toast-installing {
+    animation: hero-toast-swap-out 0.3s ease-out 2.5s both;
+    opacity: 1;
+  }
+
+  .hero-toast-done {
+    animation: hero-toast-swap-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) 2.6s both;
+  }
+
+  .hero-toast-progress {
+    animation: hero-toast-progress 1.5s cubic-bezier(0.65, 0, 0.35, 1) 1.1s both;
+  }
+}
+
+@keyframes hero-toast-swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes hero-toast-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hero-toast-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* App preview launch sequence. */
+@keyframes dl-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dl-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@keyframes dl-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@layer utilities {
+  .animate-dl-fade-in {
+    animation: dl-fade-in 0.2s ease-out both;
+  }
+
+  .animate-dl-pop-in {
+    animation: dl-pop-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .animate-dl-check-in {
+    animation: dl-check-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1.4) both;
+  }
+
+  .animate-dl-launch-spin {
+    animation: spin-slow 6s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-dl-fade-in,
+    .animate-dl-pop-in,
+    .animate-dl-check-in,
+    .animate-dl-launch-spin {
+      animation: none;
+    }
+  }
+}
+
+/* Themes stage: a registered color so the ambient light can interpolate. */
+@property --theme-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(239 224 190);
+}
+
+.theme-stage {
+  transition: --theme-glow 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.theme-stage-glow {
+  background: radial-gradient(
+    55% 55% at 50% 50%,
+    color-mix(in oklab, var(--theme-glow) 18%, transparent),
+    transparent 72%
+  );
+}

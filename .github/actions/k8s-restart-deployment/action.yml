@@ -1,0 +1,57 @@
+name: "Kubernetes Restart Deployment"
+description: "Restart Kubernetes deployment after Docker image update"
+inputs:
+  service-name:
+    description: "Name of the service (api, auth, bot, lockdex, mirror, www)"
+    required: true
+  kubeconfig:
+    description: "Base64 encoded kubeconfig file"
+    required: true
+  namespace:
+    description: "Kubernetes namespace"
+    required: false
+    default: "default"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up kubectl
+      uses: azure/setup-kubectl@v3
+      with:
+        version: "latest"
+
+    - name: Configure kubectl
+      run: |
+        echo "${{ inputs.kubeconfig }}" | base64 -d > kubeconfig.yaml
+        export KUBECONFIG=kubeconfig.yaml
+        kubectl config view --minify
+      shell: bash
+
+    - name: Restart deployment
+      run: |
+        export KUBECONFIG=kubeconfig.yaml
+        SERVICE_NAME="${{ inputs.service-name }}"
+        # api service uses 'web' deployment name for historical reasons
+        DEPLOY_SUFFIX="${SERVICE_NAME}"
+        if [ "$SERVICE_NAME" = "api" ]; then
+          DEPLOY_SUFFIX="web"
+        fi
+        DEPLOYMENT_NAME="deadlock-mod-manager-${DEPLOY_SUFFIX}"
+
+        echo "Restarting deployment: $DEPLOYMENT_NAME in namespace: ${{ inputs.namespace }}"
+
+        # Check if deployment exists
+        if kubectl get deployment "$DEPLOYMENT_NAME" -n "${{ inputs.namespace }}" >/dev/null 2>&1; then
+          kubectl rollout restart deployment/"$DEPLOYMENT_NAME" -n "${{ inputs.namespace }}"
+          echo "✅ Successfully triggered restart for deployment: $DEPLOYMENT_NAME"
+        else
+          echo "⚠️  Deployment $DEPLOYMENT_NAME not found in namespace ${{ inputs.namespace }}"
+          echo "Available deployments:"
+          kubectl get deployments -n "${{ inputs.namespace }}"
+        fi
+      shell: bash
+
+    - name: Cleanup kubeconfig
+      if: always()
+      run: rm -f kubeconfig.yaml
+      shell: bash

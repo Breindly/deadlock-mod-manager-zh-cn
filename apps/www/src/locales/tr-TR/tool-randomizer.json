@@ -1,0 +1,168 @@
+{
+  "meta": {
+    "title": "Deadlock Rastgele Seçici: Rastgele kahraman ve eşya dizilimi oluşturucu",
+    "description": "Rastgele bir Deadlock kahramanı, satın alma sırasına göre geçerli bir eşya dizilimi, yetenek puanı sırası ve üç cesaret kuralı oluşturun. Tohumu paylaşın; dilediğiniz kadar yeniden seçim yapın.",
+    "keywords": "deadlock rastgele seçici, deadlock rastgele dizilim, deadlock ultimate bravery, rastgele deadlock kahramanı, deadlock dizilim oluşturucu"
+  },
+  "error": {
+    "title": "Rastgele seçim yapılamadı",
+    "description": "Kahraman ve eşya verileri Deadlock API’sinden alınır ancak API yanıt vermedi.",
+    "retry": "Yeniden dene"
+  },
+  "skeleton": {
+    "heading": "Deadlock Rastgele Seçici: Rastgele kahraman ve eşya dizilimi"
+  },
+  "toolbar": {
+    "copyLink": {
+      "idle": "Bağlantıyı kopyala",
+      "copied": "Kopyalandı",
+      "failed": "Kopyalama başarısız"
+    },
+    "reroll": "Yeniden seç"
+  },
+  "sections": {
+    "trigger": "Bölümler",
+    "label": "Benim için seç",
+    "options": {
+      "build": "Dizilim sırası",
+      "abilities": "Yetenekler",
+      "rules": "Kurallar"
+    }
+  },
+  "heroPicker": {
+    "anyHero": "Herhangi bir kahraman",
+    "label": "Şu kahraman için dizilim oluştur"
+  },
+  "hero": {
+    "heading": "{{hero}} oynuyorsunuz",
+    "headingWithRole": "{{hero}} oynuyorsunuz, rolünüz: {{role}}",
+    "youArePlaying": "Oynadığınız kahraman",
+    "role": "{{role}}."
+  },
+  "facts": {
+    "complexity": "Zorluk",
+    "lane": "Koridor",
+    "archetype": "Karakter türü",
+    "tags": "Etiketler",
+    "mandate": "Görev",
+    "buildCost": "Dizilim maliyeti",
+    "souls": "ruh",
+    "abilityPriority": "Yetenek önceliği",
+    "abilityPriorityHint": "4 kilit açma · 32 puan",
+    "total": "Toplam"
+  },
+  "headings": {
+    "build": "Sırayla oluşturun.",
+    "skills": "Yetenek sırası, 1–16.",
+    "rules": "Kurallar."
+  },
+  "footer": {
+    "credit": "Kahramanlar, eşyalar ve görseller <link>Deadlock API</link> tarafından sağlanır."
+  },
+  "lanes": {
+    "yellow": "Sarı koridor",
+    "blue": "Mavi koridor",
+    "green": "Yeşil koridor"
+  },
+  "mandates": {
+    "gunslinger": {
+      "label": "Silah ustası",
+      "blurb": "Ruhlarınızın çoğunu silaha harcadınız. Rakipler zırh almadan önce silahınızla çatışmalarda üstünlük sağlayın."
+    },
+    "caster": {
+      "label": "Büyücü",
+      "blurb": "Bu dizilim yeteneklerinize odaklanıyor. Önemli çatışma için yeteneklerinizin bekleme sürelerini kollayın."
+    },
+    "bulwark": {
+      "label": "Savunmacı",
+      "blurb": "Önce dayanıklılığa yatırım yaptınız. Koridora girip orada kalan kişi olun."
+    }
+  },
+  "categories": {
+    "weapon": "Silah",
+    "vitality": "Canlılık",
+    "spirit": "Ruh"
+  },
+  "challenges": {
+    "exactOrder": {
+      "title": "Sırayla satın alın",
+      "detail": "Dizilimdeki eşyaları kesinlikle yukarıdan aşağıya doğru satın alın. Bir sonraki kademeye paranız yetse bile sırayı atlamayın. Yükseltmeleri karşılayabildiğiniz anda alın."
+    },
+    "noRecall": {
+      "title": "15. dakikadan sonra üste alışveriş yok",
+      "detail": "Oyun süresi 15 dakikayı geçtikten sonra tüm alışverişlerinizi kendi üssünüzün dışında yapmalısınız."
+    },
+    "parry": {
+      "title": "Her zaman savuştur",
+      "detail": "Size yöneltilen her yakın dövüş saldırısını savuşturmayı denemelisiniz. Bunun yerine karşılıklı hasar almak başarısızlık sayılır."
+    },
+    "noZipline": {
+      "title": "Yere bas",
+      "detail": "İlk on dakika boyunca hava hattını kullanmak yasak. Yürüyün."
+    },
+    "meleeOpening": {
+      "title": "Önce yumruklar",
+      "detail": "İlk 2. kademe eşyanızı satın alana kadar bir rakip oyuncuya yalnızca yakın dövüş saldırılarıyla hasar verebilirsiniz."
+    },
+    "ultOnCooldown": {
+      "title": "Ultiyi bekletme",
+      "detail": "Ulti yeteneğiniz kullanılabilir olur olmaz onu kullanın. Daha uygun bir an için saklamak başarısızlık sayılır."
+    },
+    "noRetreat": {
+      "title": "Geri çekilme",
+      "detail": "Başlattığınız koridor çatışmasından asla ayrılmayın. Ya kazanırsınız ya da yeniden doğma noktasından geri yürürsünüz."
+    },
+    "soulCap": {
+      "title": "Hepsini harca",
+      "detail": "Diziliminizdeki sonraki eşyaya paranız yeter yetmez gidip onu alın. Bedelinden fazla ruh biriktirmek başarısızlık sayılır."
+    },
+    "oneLane": {
+      "title": "Koridora sadakat",
+      "detail": "Seçilen koridorda ilk koruyucu düşene kadar kalın. Başka koridora geçmek veya ormana gitmek yok."
+    },
+    "noCancel": {
+      "title": "Kararlı ol",
+      "detail": "Kullanmaya başladığınız her yeteneği tamamlamalısınız. Yeteneği iptal etmek başarısızlık sayılır."
+    },
+    "callout": {
+      "title": "Her seçimi duyur",
+      "detail": "Bariyer kalkmadan önce kahramanınızı, koridorunuzu ve ilk eşyanızı genel sohbete yazın."
+    },
+    "noHeal": {
+      "title": "Üs yasak",
+      "detail": "Kendi üssünüzde asla iyileşmeyin. Yalnızca yenilenme, can çalma ve iyileştirme eşyalarını kullanın."
+    }
+  },
+  "abilities": {
+    "fallback": "Yetenek {{slot}}",
+    "ultimate": "Ulti",
+    "maxFirst": "Önce son seviyeye çıkar",
+    "unlockedAt": "{{position}}. adımda açıldı",
+    "upgradeAt": "{{position}}. adımda {{upgrade}} yükseltmesi",
+    "unlock": "Kilidini aç",
+    "cost": "+{{cost}} yetenek puanı",
+    "spent": "{{spent}} yetenek puanı",
+    "srUnlock": "{{ability}}, kilidini aç",
+    "srUpgrade": "{{ability}}, {{step}}. yükseltme"
+  },
+  "item": {
+    "tier": "{{tier}}. kademe",
+    "active": "Etkin",
+    "activeTitle": "Etkin eşya",
+    "tooltipHeader": "{{category}} · {{tier}}. kademe · <souls>{{cost}}</souls>",
+    "sectionKinds": {
+      "active": "etkin",
+      "passive": "pasif"
+    },
+    "ariaUpgrade": "{{item}}, {{upgrade}} eşyasına yükseltildi",
+    "ariaItem": "{{item}}, {{category}} kategorisinde {{tier}}. kademe",
+    "categoryChange": "{{category}} →",
+    "upgrade": "· Yükseltme",
+    "upgradePriceTitle": "{{total}} ruh, {{item}} için ödenmiş {{paid}} ruh düşüldüğünde",
+    "goodFit": "İyi uyum",
+    "goodFitTitle": "Taslak verilere göre bu kahraman için yüksek puan aldı",
+    "imbueOn": "{{ability}} yeteneğine işle",
+    "imbueOnUntilUpgraded": "Yükseltilene kadar {{ability}} yeteneğine işle",
+    "imbueLapsesTitle": "{{item}} bir yeteneğe işlenir; {{upgrade}} ise tüm yeteneklerde etkilidir"
+  }
+}

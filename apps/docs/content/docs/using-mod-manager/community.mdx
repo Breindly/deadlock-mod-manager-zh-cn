@@ -1,0 +1,88 @@
+---
+title: Servers and Stats
+description: Join community servers, view player stats, and configure match data sharing
+---
+
+import { Callout } from "fumadocs-ui/components/callout";
+
+# Servers and Stats
+
+## Custom maps and Server Browser
+
+![Server Browser with HeroLock selected, ping results, requirements, and server mods](/assets/v2-servers.png)
+
+**Server Browser** is in the sidebar. To browse custom maps, enable **Custom Maps** under **Settings → Experimental**; it is off by default on a fresh setup.
+
+Use **Maps** to browse custom maps. To join a community server:
+
+1. Open **Server Browser** and refresh the list.
+2. Filter by region, game mode, players, or password status as needed.
+3. Select a server to inspect its details, ping, and required mods.
+4. Start the join flow and review the required maps and addons. Install missing requirements before connecting.
+5. Enter a password if requested, then follow the connection instructions.
+
+The join flow can launch Deadlock, connect through Steam, or open a server's gateway. If automatic connection is unavailable, follow the manual connection instructions shown by the app.
+
+<Callout type='info' title='Server-specific mods'>
+  When you join, the manager places required content in a folder for that
+  server. Choose whether to include your active profile's mods too. Community
+  members maintain the servers and downloads, which may become unavailable.
+</Callout>
+
+## Launch a custom map and invite friends
+
+![How to Play This Map instructions for Jump School with console command](/assets/v2-map-instructions.png)
+
+Download and enable a map, then open its detail page's **How to Play This Map** section. Use **Launch Map** when a map name has been detected, or follow the console instructions and copy the displayed map command. If the map name is missing, check the author's description.
+
+After quick launch, the manager can wait for the map server to become ready and display **Invite Friends** with a connect command. Friends can open Deadlock's developer console (F7) and paste the command. They need the required map content installed too.
+
+## Player stats
+
+![Stats overview with winrate, KDA, souls per minute, and form chart](/assets/v2-stats.png)
+
+Open **Stats** and select your Steam account to view available data.
+
+The page includes **Overview**, **Heroes**, **Items**, **Squad**, and **Live** tabs. Stats uses deadlock-api data, so missing or delayed matches can leave gaps. You need an internet connection to fetch new data.
+
+### Match details
+
+Open a match from **Last matches** on the Overview tab. The dialog shows the hero, result, date, duration, K/D/A, damage, healing, accuracy, souls, and other recorded statistics. Use the item-build timeline or play button to follow the build through the match. The transaction list shows purchases and sales. Some matches have incomplete data.
+
+![Match statistics, item-build timeline, and purchase transactions](/assets/v2-match-details.png)
+
+## Match Data Sharing
+
+![Match Data Sharing information and enable switch](/assets/v2-match-sharing.png)
+
+Match Data Sharing is **off by default**. It fills in matches that public trackers such as Statlocker, Tracklock and deadlock-api are missing, so your match history and stats there are complete. Stats in the app works whether or not sharing is on.
+
+Nothing runs until you turn it on and accept the consent screen:
+
+- **New installs** see the setting during onboarding.
+- **Existing users** are asked once after updating. Choosing **Turn on** shows the consent screen; **No thanks** or closing the prompt leaves it off.
+
+You can change it any time under **Settings → Match Data Sharing → From your Steam account**. Turning it off stops all background work immediately.
+
+### Why it helps
+
+Trackers can only download a match's full data once someone submits its match ID and salts. Matches that nobody submits stay missing, which leaves gaps in match history and stats. With sharing on, the app submits your own matches automatically, which also fills those gaps for everyone else who played in them.
+
+### What it does
+
+The app reads the Steam auto-login token already stored on your machine to fetch your own Deadlock match history through your account. It never sees, asks for, or handles your Steam password. The saved login is kept in memory, sent only to Steam to sign in, and never written to disk, logged, or sent to Deadlock Mod Manager or deadlock-api. It only asks Steam for your match history and match salts; it never touches your inventory, items, trades, Market listings, wallet, or purchases. It sends **only match IDs and match salts** to deadlock-api. Fetching is rate-limited to 40 requests per rolling 24 hours.
+
+<Callout type='warning' title='Uses your Steam account'>
+  Sharing acts through your real Steam account, so the risk is low but not zero.
+  Because the app reads Steam's stored login token, some antivirus software may
+  flag it. The code is open source and the token only ever goes to Steam; see
+  [SECURITY.md](https://github.com/deadlock-mod-manager/deadlock-mod-manager/blob/main/SECURITY.md)
+  for details. If you are not comfortable with this, turn sharing off in
+  Settings.
+</Callout>
+
+Use **Fetch all my matches** to fetch missing history. Close Deadlock first. The settings page shows remaining quota and progress. A Steam connection failure or exhausted quota can delay completion.
+
+## Cached matchdata ingestion
+
+**Share matches from Steam's cache** is a separate setting in the same tab for scanning local Steam matchdata cache files and sending match data to the API. Turning off Steam-account Match Data Sharing does not turn off this separate setting. See [Settings and Recovery](/using-mod-manager/settings#content-and-data-controls) for both controls.

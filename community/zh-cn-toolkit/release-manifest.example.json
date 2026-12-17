@@ -1,0 +1,17 @@
+{
+  "product": "Deadlock Mod Manager",
+  "version": "2.3.0",
+  "installPath": "C:\\Program Files\\Deadlock Mod Manager\\deadlock-mod-manager.exe",
+  "modified": {
+    "file": "dist-final\\deadlock-mod-manager.exe",
+    "sha256": "<LOCALIZED_BUILD_SHA256>"
+  },
+  "oneClickTool": {
+    "file": "一键汉化工具\\DeadlockModManager一键汉化工具.exe",
+    "sha256": "<ONE_CLICK_TOOL_SHA256>"
+  },
+  "original": {
+    "file": "backup\\original-2.3.0\\deadlock-mod-manager.exe",
+    "sha256": "<OFFICIAL_230_SHA256>"
+  }
+}

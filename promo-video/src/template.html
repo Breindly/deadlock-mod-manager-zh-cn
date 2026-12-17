@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, initial-scale=1">
+  <title>Deadlock Mod Manager 一键汉化工具 · 宣传片</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="stage">
+  <div id="background">
+    <div class="bg-blob" id="blobA"></div>
+    <div class="bg-blob" id="blobB"></div>
+    <div class="bg-blob" id="blobC"></div>
+    <div class="bg-blob" id="blobD"></div>
+  </div>
+  <div id="grid"></div>
+  <div id="beams"></div>
+  <div id="particles"></div>
+  <div id="vignette"></div>
+  <div id="scanlines"></div>
+
+  <div id="topBrand">
+    <div class="brand-left">
+      <div class="brand-glyph">D</div>
+      <div class="brand-name">DEADLOCK MOD MANAGER</div>
+      <div class="brand-sub">中文增强工具</div>
+    </div>
+    <div class="brand-right">
+      <span class="brand-dot"></span>
+      <span id="sceneCounter">02 / 09 · 产品亮相</span>
+    </div>
+  </div>
+
+  <!-- 01 · HOOK -->
+  <section class="scene" id="scene-hook">
+    <div class="kicker" id="hookKicker">Deadlock 玩家看过来</div>
+    <div id="hookHead">
+      <div id="hookEnWrap">
+        <span id="hookEn">英文模组</span>
+        <span id="hookStrike"></span>
+      </div>
+      <span id="hookArrow">→</span>
+      <span id="hookZh">一键汉化</span>
+    </div>
+    <div id="hookSub">
+      <span>完整简体中文</span><span class="sub-dot"></span><b>6,641</b><span>条文案</span><span class="sub-dot"></span><span>AI 实时翻译</span>
+    </div>
+    <div class="hook-card" style="left:140px;top:491px;--chip-color:#75ddff">
+      <div class="hc-icon">MOD</div>
+      <div class="hc-copy"><div class="hc-en">Install Mod</div><div class="hc-zh">安装模组</div></div>
+      <div class="hc-check">✓</div>
+    </div>
+    <div class="hook-card" style="left:710px;top:491px;--chip-color:#7d9aff">
+      <div class="hc-icon">NEW</div>
+      <div class="hc-copy"><div class="hc-en">Recently Updated</div><div class="hc-zh">最近更新</div></div>
+      <div class="hc-check">✓</div>
+    </div>
+    <div class="hook-card" style="left:1280px;top:491px;--chip-color:#bc8dff">
+      <div class="hc-icon">REQ</div>
+      <div class="hc-copy"><div class="hc-en">Mod Requirements</div><div class="hc-zh">模组运行要求</div></div>
+      <div class="hc-check">✓</div>
+    </div>
+    <div class="hook-card" style="left:140px;top:648px;--chip-color:#ffb65f">
+      <div class="hc-icon">LOG</div>
+      <div class="hc-copy"><div class="hc-en">Changelog</div><div class="hc-zh">更新日志</div></div>
+      <div class="hc-check">✓</div>
+    </div>
+    <div class="hook-card" style="left:710px;top:648px;--chip-color:#54edbd">
+      <div class="hc-icon">USR</div>
+      <div class="hc-copy"><div class="hc-en">View Profile</div><div class="hc-zh">查看个人资料</div></div>
+      <div class="hc-check">✓</div>
+    </div>
+    <div class="hook-card" style="left:1280px;top:648px;--chip-color:#ff83c9">
+      <div class="hc-icon">DOC</div>
+      <div class="hc-copy"><div class="hc-en">Compatibility Notes</div><div class="hc-zh">兼容性说明</div></div>
+      <div class="hc-check">✓</div>
+    </div>
+    <div id="hookScan"></div>
+  </section>
+
+  <!-- 02 · REVEAL -->
+  <section class="scene" id="scene-reveal">
+    <div id="revealCopy">
+      <div id="revealEyebrow">YOUR ONE-CLICK LOCALIZATION TOOL</div>
+      <h2 id="revealTitle"><span id="revealLine1">一个程序</span><br><span class="grad" id="revealLine2">三步搞定</span></h2>
+      <p id="revealLead">Deadlock Mod Manager<br><strong>一键汉化工具</strong> · 简体中文增强版</p>
+      <div id="revealSteps">
+        <div class="reveal-step">
+          <div class="step-no">01</div>
+          <div class="step-copy"><b>自动识别</b><small>检测安装位置与当前版本</small></div>
+        </div>
+        <div class="reveal-step">
+          <div class="step-no">02</div>
+          <div class="step-copy"><b>完整简体中文 + 可选 AI 实时翻译</b><small>静态界面与动态内容一次到位</small></div>
+        </div>
+        <div class="reveal-step">
+          <div class="step-no">03</div>
+          <div class="step-copy"><b>自动备份原版，随时一键恢复</b><small>安全、可回滚</small></div>
+        </div>
+      </div>
+    </div>
+    <div id="revealVisual">
+      <div id="appFloat">
+        <div class="app-frame">
+          <div class="app-inner">
+            <div class="reveal-shot-wrap">
+              <img src="../captures/tool-main.png" alt="Deadlock Mod Manager 一键汉化工具界面">
+              <div id="revealHotspot"></div>
+              <div id="revealHotLabel">一键安装</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="orbit-tag" id="orbitTag1">简体中文 100%</div>
+      <div class="orbit-tag" id="orbitTag2">AI 实时翻译可选</div>
+      <div class="orbit-tag" id="orbitTag3">随时恢复官方原版</div>
+    </div>
+  </section>
+
+  <!-- 03 · STATIC LOCALIZATION -->
+  <section class="scene" id="scene-static">
+    <div id="staticHead">
+      <div class="kicker">完整简体中文语言包</div>
+      <h2>菜单、设置、提示，<span class="grad">一眼就懂</span></h2>
+    </div>
+    <div id="staticHero" class="glass">
+      <div id="staticNumber">0</div>
+      <div id="staticUnit">条界面文案 · 全部补齐</div>
+      <div id="staticSub">不做半截汉化，让常用界面都变成熟悉的中文。</div>
+      <div class="static-ring">
+        <svg viewBox="0 0 182 182" aria-hidden="true">
+          <defs>
+            <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4ce8ff"/>
+              <stop offset="55%" stop-color="#658dff"/>
+              <stop offset="100%" stop-color="#bd82ff"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="91" cy="91" r="80"></circle>
+          <circle class="ring-fg" id="ringFg" cx="91" cy="91" r="80"></circle>
+        </svg>
+        <div class="ring-center"><span id="staticPct">0%</span><small>界面覆盖</small></div>
+      </div>
+      <div id="staticBarLabel"><span>翻译覆盖率</span><b>6,641 / 6,641</b></div>
+      <div id="staticBar"><div id="staticBarFill"></div></div>
+      <div class="static-chips"><span>缺失 0</span><span>空白 0</span><span>多余键 0</span></div>
+    </div>
+    <div id="staticGrid">
+      <div class="static-tile"><div class="tile-code">UI</div><div class="tile-copy"><small>Dashboard</small><b>仪表板</b></div><div class="tile-check">✓</div></div>
+      <div class="static-tile"><div class="tile-code">MOD</div><div class="tile-copy"><small>My Mods</small><b>我的模组</b></div><div class="tile-check">✓</div></div>
+      <div class="static-tile"><div class="tile-code">SET</div><div class="tile-copy"><small>Settings</small><b>设置</b></div><div class="tile-check">✓</div></div>
+      <div class="static-tile"><div class="tile-code">MSG</div><div class="tile-copy"><small>Notifications</small><b>通知</b></div><div class="tile-check">✓</div></div>
+      <div class="static-tile"><div class="tile-code">LOG</div><div class="tile-copy"><small>Changelog</small><b>更新日志</b></div><div class="tile-check">✓</div></div>
+      <div class="static-tile"><div class="tile-code">CFG</div><div class="tile-copy"><small>Mod Profiles</small><b>配置档案</b></div><div class="tile-check">✓</div></div>
+      <div class="static-tile"><div class="tile-code">DL</div><div class="tile-copy"><small>Downloads</small><b>下载</b></div><div class="tile-check">✓</div></div>
+      <div class="static-tile"><div class="tile-code">FPS</div><div class="tile-copy"><small>Performance</small><b>性能</b></div><div class="tile-check">✓</div></div>
+      <div class="static-tile"><div class="tile-code">BAK</div><div class="tile-copy"><small>Backups</small><b>备份</b></div><div class="tile-check">✓</div></div>
+      <div class="static-tile"><div class="tile-code">FIX</div><div class="tile-copy"><small>Troubleshooting</small><b>故障排查</b></div><div class="tile-check">✓</div></div>
+    </div>
+  </section>
+
+  <!-- 04 · SAFE INSTALL -->
+  <section class="scene" id="scene-safe">
+    <div class="center-head" id="safeHead">
+      <div class="kicker">SAFE BY DESIGN</div>
+      <h2>一键安装，<span class="grad">自动备份</span>，随时回滚</h2>
+      <p>安装前检查版本与哈希，写入后再验证完整性</p>
+    </div>
+    <div id="safeBoard">
+      <div id="safeFlow">
+        <div class="safe-node" id="safeNode1">
+          <div class="node-top"><span class="step-tag">STEP 01</span><span class="node-icon">IDENTIFY</span></div>
+          <h3>自动检测</h3>
+          <p>识别安装位置与当前程序版本</p>
+          <div class="node-info"><span class="node-path">C:\软件\Deadlock Mod Manager\…\deadlock-mod-manager.exe</span></div>
+        </div>
+        <div class="safe-connector"><i class="safe-packet" id="safePacket1"></i></div>
+        <div class="safe-node" id="safeNode2">
+          <div class="node-top"><span class="step-tag">STEP 02</span><span class="node-icon">VERIFY</span></div>
+          <h3>完整性校验</h3>
+          <p>确认官方原版或已知增强版哈希</p>
+          <div class="node-info"><span class="hash-dot"></span><span>SHA-256 校验</span><span class="hash-meter"><i id="hashBar"></i></span></div>
+        </div>
+        <div class="safe-connector"><i class="safe-packet" id="safePacket2"></i></div>
+        <div class="safe-node" id="safeNode3">
+          <div class="node-top"><span class="step-tag">STEP 03</span><span class="node-icon">INSTALL</span></div>
+          <h3>安全安装</h3>
+          <p>写入后再次校验；失败时自动还原原版</p>
+          <div class="node-info"><span class="node-pill">官方原版已备份</span><span class="node-pill">随时可恢复</span></div>
+        </div>
+      </div>
+      <div id="safeButton">
+        <div class="safe-pulse" id="safePulse1"></div>
+        <div class="safe-pulse" id="safePulse2"></div>
+        <div class="safe-shine" id="safeShine"></div>
+        <div class="safe-button-label"><span class="safe-button-spark">✦</span><div class="safe-button-copy"><b>一键汉化</b><small>自动备份官方原版</small></div></div>
+      </div>
+      <div id="safeBranches">
+        <div class="safe-branch" id="safeBackup">
+          <div class="branch-icon">BAK</div><b>官方 2.3.0 原版备份</b><span class="branch-status">已生成</span>
+        </div>
+        <div class="safe-branch restore" id="safeRestore">
+          <div class="branch-icon">UNDO</div><b>随时一键恢复官方原版</b><span class="branch-status">可回滚</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · AI REALTIME -->
+  <section class="scene" id="scene-ai">
+    <div class="center-head" id="aiHead">
+      <div class="kicker">AI REAL-TIME TRANSLATION</div>
+      <h2>动态英文，<span class="grad">出现即翻译</span></h2>
+      <p>模组标题、简介、更新日志、通知与日期，自动变成自然中文</p>
+    </div>
+    <div id="aiLayout">
+      <div class="mod-window before" id="aiBefore">
+        <div class="mod-banner">
+          <div class="banner-source">ORIGINAL · ENGLISH CONTENT</div>
+          <div class="mod-banner-mark">GC</div>
+        </div>
+        <div class="mod-body">
+          <div class="mod-topline"><span class="mod-live-chip">Recently Updated</span><span class="mod-id">#721867</span></div>
+          <h3 class="mod-title">Great Cat's Village R</h3>
+          <div class="mod-author">by AruHonshou</div>
+          <div class="mod-desc">Turn every hero into Neco Arc, with new voices, effects, and music.</div>
+          <div class="mod-stats"><div class="mod-stat">Downloads <b>201,597</b></div><div class="mod-stat">Likes <b>35</b></div></div>
+          <div class="mod-tabs"><span class="active">Overview</span><span>Changelog</span><span>Files 19</span><span>Comments</span></div>
+          <div class="mod-foot">All 44 heroes included. Full map takeover + new effects.</div>
+        </div>
+      </div>
+
+      <div class="ai-core" id="aiCore">
+        <div class="ai-beam" id="beamLeft"></div>
+        <div class="ai-beam" id="beamRight"></div>
+        <i class="beam-dot" id="beamDotLeft"></i>
+        <i class="beam-dot" id="beamDotRight"></i>
+        <div class="orb-ring" id="orbRing"></div>
+        <div class="ai-orb" id="aiOrb"><span>AI</span></div>
+        <div class="orb-spark" id="orbSparkA">✦</div>
+        <div class="orb-spark" id="orbSparkB">✧</div>
+        <div class="ai-core-label">
+          <b>实时汉化引擎</b>
+          <div class="model-pill">deepseek-v4.1-flash</div>
+          <div class="live-pill">LIVE · TRANSLATING</div>
+        </div>
+      </div>
+
+      <div class="mod-window after" id="aiAfter">
+        <div class="mod-banner">
+          <div class="banner-source">LIVE · 实时中文译文</div>
+          <div class="mod-banner-mark">大猫村</div>
+        </div>
+        <div class="mod-body">
+          <div class="mod-topline"><span class="mod-live-chip">最近更新</span><span class="mod-id">#721867</span></div>
+          <h3 class="mod-title">大猫村 R</h3>
+          <div class="mod-author">作者：AruHonshou</div>
+          <div class="mod-desc">《大猫村 R》已完成！Neco Arc 已占领整个 Deadlock。</div>
+          <div class="mod-stats"><div class="mod-stat">下载量 <b>201,597</b></div><div class="mod-stat">点赞数 <b>35</b></div></div>
+          <div class="mod-tabs"><span class="active">概览</span><span>更新日志</span><span>文件 19</span><span>评论</span></div>
+          <div class="mod-foot">全部 44 位英雄均已包含。完整地图替换与全新技能特效。</div>
+        </div>
+      </div>
+      <div id="aiSweep"></div>
+    </div>
+    <div id="aiTags">
+      <div class="ai-tag">模组标题</div><div class="ai-tag">简介</div><div class="ai-tag">更新日志</div><div class="ai-tag">通知</div><div class="ai-tag">动态日期</div>
+    </div>
+  </section>
+
+  <!-- 06 · MODELS -->
+  <section class="scene" id="scene-models">
+    <div class="center-head" id="modelsHead">
+      <div class="kicker">MULTI-PROVIDER · MODEL FREEDOM</div>
+      <h2>模型自由选，<span class="grad">不绑死一个 API</span></h2>
+      <p>国内外主流大模型一站接入，也支持自定义兼容接口</p>
+    </div>
+    <div id="modelsLayout">
+      <div id="providerPanel" class="glass">
+        <div class="provider-head"><h3>模型提供商</h3><span>12+ 主流选择 · 持续扩展</span></div>
+        <div id="providerGrid"></div>
+        <div class="provider-more">Ollama 本机免密钥 · 自定义 OpenAI / Anthropic 兼容接口</div>
+      </div>
+      <div id="modelConsole" class="glass">
+        <div class="console-label">MODEL PROVIDER · 当前提供商</div>
+        <div class="fake-select"><span id="selectedProvider">OpenCode Go</span><span id="selectedTag">订阅额度</span><i class="select-chev"></i></div>
+        <div class="api-line"><span>API</span><i id="selectedUrl">https://opencode.ai/inference/go/openai/v1</i></div>
+        <div class="console-divider"></div>
+        <div class="models-section-head"><b>模型列表</b><span>自动获取可用模型 · 支持手动填写 ID</span></div>
+        <div id="modelRows">
+          <div class="model-row"><i class="model-radio"></i><span></span><em class="model-free" style="display:none">免费</em></div>
+          <div class="model-row"><i class="model-radio"></i><span></span><em class="model-free" style="display:none">免费</em></div>
+          <div class="model-row"><i class="model-radio"></i><span></span><em class="model-free" style="display:none">免费</em></div>
+        </div>
+        <div id="consoleActions">
+          <div class="console-btn" id="fetchBtn"><span class="btn-icon">↻</span><span>获取可用模型</span></div>
+          <div class="console-btn" id="manualBtn"><span class="btn-icon">＋</span><span>手动输入模型 ID</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · FREE / KEY / OLLAMA -->
+  <section class="scene" id="scene-free">
+    <div class="center-head" id="freeHead">
+      <div class="kicker">免费模型 · 一张图看懂</div>
+      <h2><span class="free-equation">免费模型 <span class="free-neq">≠</span> 免密钥</span></h2>
+      <p>云端免费通常仍需平台 Key；真正零密钥，是把模型请到你的电脑里</p>
+    </div>
+    <div id="freeLayout">
+      <div class="free-card" id="freeCard1" style="--accent:#3edfff;--accent2:#5d7fff">
+        <div class="free-top"><span class="free-step">01</span><span class="free-kind">云端免费模型</span></div>
+        <div class="free-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 36h23a8 8 0 0 0 1-15.9A13 13 0 0 0 12.4 16 10 10 0 0 0 13 36Z"/><path d="M24 21v10m-4-6 4-4 4 4"/></svg>
+        </div>
+        <h3>免模型费<em>仍需平台 API Key</em></h3>
+        <div class="free-list-title">免费档示例</div>
+        <ul class="free-list">
+          <li>智谱 GLM Flash 系列</li>
+          <li>硅基流动免费文本模型</li>
+          <li>OpenRouter <code>:free</code> 模型</li>
+        </ul>
+        <div class="free-foot"><strong>注意</strong> 免费模型 / 赠送额度 ≠ 匿名调用</div>
+      </div>
+      <div class="free-card" id="freeCard2" style="--accent:#73a4ff;--accent2:#b486ff">
+        <div class="free-top"><span class="free-step">02</span><span class="free-kind">不填密钥</span></div>
+        <div class="free-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="8" width="30" height="32" rx="6"/><path d="M16 18h16M16 25h11M16 32h7"/><circle cx="33" cy="33" r="7" fill="currentColor" stroke="none"/><path d="m29.8 33 2.2 2.2 4.4-4.5" stroke="#10214a"/></svg>
+        </div>
+        <h3>完整静态简体中文<em>照常可用</em></h3>
+        <div class="free-list-title">零配置也有完整体验</div>
+        <ul class="free-list">
+          <li>菜单、设置、提示全部中文</li>
+          <li><code>6,641</code> 条界面文案完整保留</li>
+          <li>AI 实时翻译保持关闭，仅用静态中文</li>
+        </ul>
+        <div class="free-foot"><strong>结论</strong> 不填 Key，也能看懂整个界面</div>
+      </div>
+      <div class="free-card" id="freeCard3" style="--accent:#46f0b4;--accent2:#42d6ff">
+        <div class="free-top"><span class="free-step">03</span><span class="free-kind">Ollama · 本机运行</span></div>
+        <div class="free-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="9" width="32" height="25" rx="5"/><path d="M17 41h14M24 34v7"/><rect x="16" y="17" width="16" height="10" rx="2"/><path d="M20 17v-3m8 3v-3m-8 16v5m8-5v5M16 22h-3m19 0h-3"/></svg>
+        </div>
+        <h3>不用 API 密钥<em>也能实时翻译</em></h3>
+        <div class="free-list-title">真正的零密钥方案</div>
+        <ul class="free-list">
+          <li>模型完全在你的电脑上运行</li>
+          <li>需先安装 Ollama 并下载对应模型</li>
+          <li>会占用本机显存 / 内存</li>
+        </ul>
+        <div class="free-foot"><strong>本机免认证</strong> 不填 Key，也能启用 AI 实时翻译</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 · CONTROL -->
+  <section class="scene" id="scene-control">
+    <div class="center-head" id="controlHead">
+      <div class="kicker">PRIVATE BY DEFAULT · TUNED BY YOU</div>
+      <h2>本地密钥，<span class="grad">并发可调</span></h2>
+      <p>安全感与速度，都掌握在你自己手里</p>
+    </div>
+    <div id="controlLayout">
+      <div class="control-card" id="privacyCard">
+        <div class="privacy-head">
+          <div class="privacy-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 39 11v11c0 10-6.3 17-15 21C15.3 39 9 32 9 22V11L24 5Z"/><path d="m16.5 24 5.2 5.2L32 18.5"/></svg></div>
+          <div><h3>密钥只在本机</h3><p>本地保存 · 不写入程序与日志</p></div>
+        </div>
+        <div class="privacy-list">
+          <div class="privacy-row"><span class="privacy-check">✓</span><span>只保存在当前 Windows 用户配置</span></div>
+          <div class="privacy-row"><span class="privacy-check">✓</span><span>不写入安装包、源码或可执行程序</span></div>
+          <div class="privacy-row"><span class="privacy-check">✓</span><span>不写入日志、缓存或提示词</span></div>
+        </div>
+        <div class="privacy-save"><label>本机配置文件</label><div class="privacy-path">%APPDATA%\dev.stormix.deadlock-mod-manager\<br>ai-translation.json</div></div>
+      </div>
+      <div class="control-card" id="concurrencyCard">
+        <div class="conc-head">
+          <div><div class="conc-eyebrow">TRANSLATION THROUGHPUT</div><h3>同时翻译请求数</h3></div>
+          <div class="conc-value"><span id="concValue">2</span><small>路并发</small></div>
+        </div>
+        <div id="concMode">均衡推荐 · 默认</div>
+        <div class="conc-track">
+          <div class="conc-line"></div><div class="conc-fill" id="concFill"></div>
+          <div class="conc-nodes">
+            <div class="conc-node">1</div><div class="conc-node">2</div><div class="conc-node">3</div><div class="conc-node">4</div>
+            <div class="conc-node">5</div><div class="conc-node">6</div><div class="conc-node">7</div><div class="conc-node">8</div>
+          </div>
+        </div>
+        <div class="conc-legend"><span><b>1 路</b> · 稳定省额度</span><span><b>8 路</b> · 更快，需注意限流</span></div>
+        <div class="conc-save">修改立即生效 · 自动保存</div>
+        <div class="conc-note">并发越高，同时发送的翻译批次越多；可按网络与额度灵活选择 1–8 路。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 · CTA -->
+  <section class="scene" id="scene-cta">
+    <div id="ctaContent">
+      <div class="cta-mark-wrap" id="ctaMarkWrap">
+        <div class="cta-mark-halo"></div>
+        <div class="cta-mark"><div class="cta-mark-inner">中</div></div>
+      </div>
+      <div id="ctaKicker">DEADLOCK MOD MANAGER · CHINESE EDITION</div>
+      <div id="ctaBrand">Deadlock Mod Manager</div>
+      <div id="ctaProduct">一键汉化工具</div>
+      <div id="ctaTagline">让你的模组世界，<span class="grad">从此没有语言门槛。</span></div>
+      <div id="ctaChips">
+        <div class="cta-chip">6,641 条静态文案</div>
+        <div class="cta-chip">AI 实时汉化</div>
+        <div class="cta-chip">多模型自由选择</div>
+        <div class="cta-chip">随时恢复官方原版</div>
+      </div>
+      <div id="ctaButtonWrap">
+        <div id="ctaRing"></div>
+        <div id="ctaButton"><div id="ctaShine"></div><span>立即下载 · 一键汉化</span></div>
+      </div>
+      <div id="ctaMeta"><span>Windows 桌面端</span><i></i><span>适用官方 <b>2.3.0</b></span><i></i><span>非官方增强工具</span></div>
+      <div id="ctaNote">安装前自动校验并保留原版备份 · 不满意可一键恢复官方原版</div>
+    </div>
+  </section>
+
+  <div id="flash"></div>
+  <div id="transitionWipe"></div>
+  <div id="captionWrap"><div id="caption"></div></div>
+  <div id="progress"></div>
+</div>
+<script src="./animation.js"></script>
+</body>
+</html>

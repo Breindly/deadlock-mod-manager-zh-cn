@@ -1,0 +1,341 @@
+{
+  "meta": {
+    "title": "Novidades no Deadlock Mod Manager V2",
+    "description": ""
+  },
+  "hero": {
+    "eyebrow": "",
+    "title": "Refeito do zero",
+    "intro": "",
+    "download": "Baixar V2",
+    "changelog": "Histórico completo de alterações"
+  },
+  "nav": {
+    "label": "Nessa página",
+    "more": "",
+    "upgrade": "Atualizando da V1",
+    "fixes": "Correções de erros"
+  },
+  "features": {
+    "updates": {
+      "nav": "Atualizações de jogo",
+      "title": "Seus mods sobrevivem as atualizações",
+      "body": "Enquanto o aplicativo está aberto, ele percebe quando uma atualização da Steam ou outra ferramenta modifica gameinfo.gi, avisa você quantos mods ativos pararam de carregar, e reaplica eles em um clique.",
+      "points": {
+        "layout": "Um novo layout de pastas de addon remove o limite antigo de 99 arquivos",
+        "patchNotes": "As últimas notas de atualização da Valve no seu painel",
+        "inGame": "Mudanças no mod são bloqueadas enquanto o Deadlock estiver em execução, a menos que você desative isso",
+        "vanilla": "Opcional: voltar ao Vanilla quando o jogo fecha, então iniciar pela Steam inicia o jogo sem mods"
+      }
+    },
+    "health": {
+      "nav": "Saúde do mod",
+      "title": "Traga mods antigos à vida",
+      "body": "",
+      "points": {
+        "when": "",
+        "fix": "",
+        "undo": "",
+        "local": ""
+      },
+      "repairsTitle": "",
+      "repairs": {
+        "camera": {
+          "title": "",
+          "body": ""
+        },
+        "animations": {
+          "title": "",
+          "body": ""
+        },
+        "appearance": {
+          "title": "",
+          "body": ""
+        },
+        "model": {
+          "title": "",
+          "body": ""
+        },
+        "gameData": {
+          "title": "",
+          "body": ""
+        }
+      },
+      "caveat": "",
+      "invite": {
+        "title": "",
+        "body": "",
+        "send": "",
+        "docs": ""
+      }
+    },
+    "store": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "tabs": "",
+        "pages": "",
+        "authors": "",
+        "skip": ""
+      },
+      "alt": ""
+    },
+    "groups": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "drag": "",
+        "undo": "",
+        "profiles": "",
+        "order": ""
+      }
+    },
+    "conflicts": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "loadFirst": "",
+        "hidden": "",
+        "ignore": ""
+      }
+    },
+    "crashes": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "changes": "",
+        "undo": "",
+        "build": "",
+        "steam": ""
+      }
+    },
+    "bisect": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "fast": "",
+        "pairs": "",
+        "crash": "",
+        "restore": ""
+      }
+    },
+    "performance": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "presets": "",
+        "editor": "",
+        "safe": "",
+        "share": ""
+      },
+      "alt": ""
+    },
+    "themes": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "lovelockAlt": "",
+      "inSeason": "",
+      "seasons": {
+        "halloween": {
+          "name": "",
+          "window": "",
+          "description": ""
+        },
+        "christmas": {
+          "name": "",
+          "window": "",
+          "description": ""
+        },
+        "newYear": {
+          "name": "",
+          "window": "",
+          "description": ""
+        },
+        "lunarNewYear": {
+          "name": "",
+          "window": "",
+          "description": ""
+        },
+        "easter": {
+          "name": "",
+          "window": "",
+          "description": ""
+        }
+      }
+    }
+  },
+  "demo": {
+    "health": {
+      "window": "",
+      "banner_one": "",
+      "banner_other": "",
+      "fix_one": "",
+      "fix_other": "",
+      "seeDetails": "",
+      "fixable": "",
+      "fixed": "",
+      "fixableSummary": "",
+      "fixedSummary": "",
+      "symptomCamera": "",
+      "symptomAnimations": "",
+      "fixedToast_one": "",
+      "fixedToast_other": "",
+      "replay": ""
+    },
+    "update": {
+      "title": "",
+      "body": "",
+      "reapply": "",
+      "reapplying": "",
+      "reapplied": ""
+    },
+    "groups": {
+      "names": {
+        "mains": "",
+        "testing": ""
+      },
+      "count_one": "",
+      "count_other": "",
+      "enabledCount": "",
+      "enable": "",
+      "disable": "",
+      "enabledAll": "",
+      "disabledAll": "",
+      "on": "",
+      "off": "",
+      "hint": ""
+    },
+    "conflicts": {
+      "title": "",
+      "used": "",
+      "skipped": "",
+      "loadFirst": "",
+      "loadedFirst": "",
+      "hint": ""
+    },
+    "crash": {
+      "title": "",
+      "body": "",
+      "changesHeading": "",
+      "modsAdded": "",
+      "modsAddedWhen": "",
+      "modUpdated": "",
+      "modUpdatedWhen": "",
+      "launchOptions": "",
+      "launchOptionsAdded": "",
+      "disableBoth": "",
+      "disabled": "",
+      "modsDisabled": "",
+      "tip": "",
+      "closedIt": "",
+      "launchAgain": "",
+      "hint": ""
+    },
+    "bisect": {
+      "title": "",
+      "round": "",
+      "left_one": "",
+      "left_other": "",
+      "foundIn_one": "",
+      "foundIn_other": "",
+      "launch": "",
+      "launching": "",
+      "question": "",
+      "broken": "",
+      "fine": "",
+      "found": "",
+      "foundBody": "",
+      "wrongAnswer": "",
+      "restore": "",
+      "again": "",
+      "restored": "",
+      "hint": "",
+      "foundHint": ""
+    }
+  },
+  "more": {
+    "title": "",
+    "items": {
+      "foundry": {
+        "title": "",
+        "body": ""
+      },
+      "stats": {
+        "title": "",
+        "body": ""
+      },
+      "skins": {
+        "title": "",
+        "body": ""
+      },
+      "library": {
+        "title": "",
+        "body": ""
+      },
+      "launch": {
+        "title": "",
+        "body": ""
+      },
+      "badges": {
+        "title": "",
+        "body": ""
+      },
+      "import": {
+        "title": "",
+        "body": ""
+      },
+      "updates": {
+        "title": "",
+        "body": ""
+      },
+      "settings": {
+        "title": "",
+        "body": ""
+      },
+      "heroes": {
+        "title": "",
+        "body": ""
+      },
+      "forge": {
+        "title": "",
+        "body": ""
+      },
+      "servers": {
+        "title": "",
+        "body": ""
+      }
+    }
+  },
+  "upgrade": {
+    "title": "",
+    "steps": {
+      "install": {
+        "title": "",
+        "body": ""
+      },
+      "migrate": {
+        "title": "",
+        "body": ""
+      },
+      "help": {
+        "title": "",
+        "body": ""
+      }
+    }
+  },
+  "fixes": {
+    "label": "",
+    "body": ""
+  },
+  "thanks": {
+    "title": "",
+    "body": ""
+  }
+}

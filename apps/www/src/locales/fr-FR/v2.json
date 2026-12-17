@@ -1,0 +1,341 @@
+{
+  "meta": {
+    "title": "",
+    "description": ""
+  },
+  "hero": {
+    "eyebrow": "",
+    "title": "",
+    "intro": "",
+    "download": "",
+    "changelog": ""
+  },
+  "nav": {
+    "label": "",
+    "more": "",
+    "upgrade": "",
+    "fixes": ""
+  },
+  "features": {
+    "updates": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "layout": "",
+        "patchNotes": "",
+        "inGame": "",
+        "vanilla": ""
+      }
+    },
+    "health": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "when": "",
+        "fix": "",
+        "undo": "",
+        "local": ""
+      },
+      "repairsTitle": "",
+      "repairs": {
+        "camera": {
+          "title": "",
+          "body": ""
+        },
+        "animations": {
+          "title": "",
+          "body": ""
+        },
+        "appearance": {
+          "title": "",
+          "body": ""
+        },
+        "model": {
+          "title": "",
+          "body": ""
+        },
+        "gameData": {
+          "title": "",
+          "body": ""
+        }
+      },
+      "caveat": "",
+      "invite": {
+        "title": "",
+        "body": "",
+        "send": "",
+        "docs": ""
+      }
+    },
+    "store": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "tabs": "",
+        "pages": "",
+        "authors": "",
+        "skip": ""
+      },
+      "alt": ""
+    },
+    "groups": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "drag": "",
+        "undo": "",
+        "profiles": "",
+        "order": ""
+      }
+    },
+    "conflicts": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "loadFirst": "",
+        "hidden": "",
+        "ignore": ""
+      }
+    },
+    "crashes": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "changes": "",
+        "undo": "",
+        "build": "",
+        "steam": ""
+      }
+    },
+    "bisect": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "fast": "",
+        "pairs": "",
+        "crash": "",
+        "restore": ""
+      }
+    },
+    "performance": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "points": {
+        "presets": "",
+        "editor": "",
+        "safe": "",
+        "share": ""
+      },
+      "alt": ""
+    },
+    "themes": {
+      "nav": "",
+      "title": "",
+      "body": "",
+      "lovelockAlt": "",
+      "inSeason": "",
+      "seasons": {
+        "halloween": {
+          "name": "",
+          "window": "",
+          "description": ""
+        },
+        "christmas": {
+          "name": "",
+          "window": "",
+          "description": ""
+        },
+        "newYear": {
+          "name": "",
+          "window": "",
+          "description": ""
+        },
+        "lunarNewYear": {
+          "name": "",
+          "window": "",
+          "description": ""
+        },
+        "easter": {
+          "name": "",
+          "window": "",
+          "description": ""
+        }
+      }
+    }
+  },
+  "demo": {
+    "health": {
+      "window": "",
+      "banner_one": "",
+      "banner_other": "",
+      "fix_one": "",
+      "fix_other": "",
+      "seeDetails": "",
+      "fixable": "",
+      "fixed": "",
+      "fixableSummary": "",
+      "fixedSummary": "",
+      "symptomCamera": "",
+      "symptomAnimations": "",
+      "fixedToast_one": "",
+      "fixedToast_other": "",
+      "replay": ""
+    },
+    "update": {
+      "title": "",
+      "body": "",
+      "reapply": "",
+      "reapplying": "",
+      "reapplied": ""
+    },
+    "groups": {
+      "names": {
+        "mains": "",
+        "testing": ""
+      },
+      "count_one": "",
+      "count_other": "",
+      "enabledCount": "",
+      "enable": "",
+      "disable": "",
+      "enabledAll": "",
+      "disabledAll": "",
+      "on": "",
+      "off": "",
+      "hint": ""
+    },
+    "conflicts": {
+      "title": "",
+      "used": "",
+      "skipped": "",
+      "loadFirst": "",
+      "loadedFirst": "",
+      "hint": ""
+    },
+    "crash": {
+      "title": "",
+      "body": "",
+      "changesHeading": "",
+      "modsAdded": "",
+      "modsAddedWhen": "",
+      "modUpdated": "",
+      "modUpdatedWhen": "",
+      "launchOptions": "",
+      "launchOptionsAdded": "",
+      "disableBoth": "",
+      "disabled": "",
+      "modsDisabled": "",
+      "tip": "",
+      "closedIt": "",
+      "launchAgain": "",
+      "hint": ""
+    },
+    "bisect": {
+      "title": "",
+      "round": "",
+      "left_one": "",
+      "left_other": "",
+      "foundIn_one": "",
+      "foundIn_other": "",
+      "launch": "",
+      "launching": "",
+      "question": "",
+      "broken": "",
+      "fine": "",
+      "found": "",
+      "foundBody": "",
+      "wrongAnswer": "",
+      "restore": "",
+      "again": "",
+      "restored": "",
+      "hint": "",
+      "foundHint": ""
+    }
+  },
+  "more": {
+    "title": "",
+    "items": {
+      "foundry": {
+        "title": "",
+        "body": ""
+      },
+      "stats": {
+        "title": "",
+        "body": ""
+      },
+      "skins": {
+        "title": "",
+        "body": ""
+      },
+      "library": {
+        "title": "",
+        "body": ""
+      },
+      "launch": {
+        "title": "",
+        "body": ""
+      },
+      "badges": {
+        "title": "",
+        "body": ""
+      },
+      "import": {
+        "title": "",
+        "body": ""
+      },
+      "updates": {
+        "title": "",
+        "body": ""
+      },
+      "settings": {
+        "title": "",
+        "body": ""
+      },
+      "heroes": {
+        "title": "",
+        "body": ""
+      },
+      "forge": {
+        "title": "",
+        "body": ""
+      },
+      "servers": {
+        "title": "",
+        "body": ""
+      }
+    }
+  },
+  "upgrade": {
+    "title": "",
+    "steps": {
+      "install": {
+        "title": "",
+        "body": ""
+      },
+      "migrate": {
+        "title": "",
+        "body": ""
+      },
+      "help": {
+        "title": "",
+        "body": ""
+      }
+    }
+  },
+  "fixes": {
+    "label": "",
+    "body": ""
+  },
+  "thanks": {
+    "title": "",
+    "body": ""
+  }
+}

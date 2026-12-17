@@ -1,0 +1,543 @@
+import { beforeEach, describe, expect, it, mock } from "bun:test";
+import * as tauriCore from "@tauri-apps/api/core";
+import { ModStatus } from "@/types/mods";
+import { createProfileId } from "@/types/profiles";
+import { SortType } from "@/lib/constants";
+import type { ProxyConfig } from "./slices/network";
+import type {
+  ModsFilters,
+  AudioQuickFilter,
+  MapQuickFilter,
+  CrosshairFilters,
+} from "./slices/ui";
+
+const memory = new Map<string, string>();
+const noop = () => undefined;
+
+mock.module("@tauri-apps/plugin-store", () => ({
+  getStore: async () => ({
+    get: async (k: string) => memory.get(k),
+    set: async (k: string, v: string) => {
+      memory.set(k, v);
+    },
+    delete: async (k: string) => {
+      memory.delete(k);
+    },
+  }),
+}));
+
+const createLoggerMockExports = () => {
+  const make = (): Record<string, unknown> => {
+    const obj: Record<string, unknown> = {};
+    obj.withMetadata = () => make();
+    obj.withError = () => make();
+    obj.warn = noop;
+    obj.error = noop;
+    obj.info = noop;
+    obj.debug = noop;
+    obj.trace = noop;
+    return obj;
+  };
+  return { createLogger: () => make(), default: make() };
+};
+
+mock.module("@/lib/logger", createLoggerMockExports);
+mock.module(
+  new URL("../logger.ts", import.meta.url).href,
+  createLoggerMockExports,
+);
+
+mock.module("@/lib/api-client", () => ({
+  BASE_URL: "http://test.local",
+  getMod: async () => null,
+}));
+
+mock.module("@/lib/mods/local-metadata", () => ({
+  readLocalModMetadata: () => {
+    throw new Error("Store hydration must not read local mod metadata");
+  },
+}));
+
+// Stub Tauri IPC. The store imports through to slices that import @tauri-apps/api/core.
+mock.module("@tauri-apps/api/core", () => ({
+  ...tauriCore,
+  invoke: async () => undefined,
+}));
+
+mock.module("@tauri-apps/plugin-log", () => ({
+  debug: () => {},
+  error: () => {},
+  info: () => {},
+  trace: () => {},
+  warn: () => {},
+}));
+
+// Stub the plugins module: real implementation calls `import.meta.glob` which
+// only Vite understands (bun returns undefined). The slice only uses
+// getPlugins() inside the `setEnabledPlugin` action, never during hydration.
+mock.module("@/lib/plugins", () => ({
+  getPlugins: () => [],
+}));
+
+// Production-shaped state fragment (anonymized) representing a real user
+// currently on schema version 15. We only seed the fields relevant to the
+// idempotent migration assertions below.
+const seededState = {
+  localMods: [
+    { id: "mod_a", remoteId: "1", name: "A", status: "downloaded" },
+    { id: "mod_b", remoteId: "2", name: "B", status: "installed" },
+  ],
+  defaultSort: "last updated",
+  profiles: {
+    default: {
+      id: "default",
+      name: "Default Profile",
+      description: "The default mod profile",
+      createdAt: "2026-04-20T20:20:29.826Z",
+      lastUsed: "2026-04-20T20:20:29.826Z",
+      enabledMods: {
+        "1": { remoteId: "1", enabled: true, lastModified: "2026-04-20" },
+      },
+      isDefault: true,
+      folderName: null,
+      mods: [
+        { id: "mod_a", remoteId: "1", name: "A", status: "downloaded" },
+        { id: "mod_b", remoteId: "2", name: "B", status: "installed" },
+      ],
+    },
+  },
+  activeProfileId: "default",
+  gamePath: "V:\\SteamLibrary\\steamapps\\common\\Deadlock",
+  settings: {},
+  nsfwSettings: {
+    hideNSFW: false,
+    blurStrength: 16,
+    showLikelyNSFW: false,
+    rememberPerItemOverrides: true,
+    disableBlur: false,
+  },
+  telemetrySettings: { analyticsEnabled: false, hasSeenTelemetryPrompt: false },
+  perItemNSFWOverrides: {},
+  developerMode: false,
+  ingestToolEnabled: true,
+  autoUpdateEnabled: true,
+  crosshairsEnabled: true,
+  linuxGpuOptimization: "auto",
+  enabledPlugins: {},
+  backupMode: "always" as const,
+  maxBackupCount: 5,
+  fileserverPreference: "default" as const,
+  audioVolume: 50,
+  modsFilters: {
+    selectedCategories: [],
+    selectedHeroes: [],
+    audioQuickFilter: "off",
+    mapQuickFilter: "off",
+    hideNSFW: false,
+    hideOutdated: false,
+    currentSort: SortType.DOWNLOADS,
+    timePeriod: "all time",
+    filterMode: "include",
+    searchQuery: "",
+  } satisfies Omit<
+    ModsFilters,
+    | "contentType"
+    | "updatedFilter"
+    | "addedFilter"
+    | "showFavoritesOnly"
+    | "nsfwOnly"
+  > & {
+    audioQuickFilter: AudioQuickFilter;
+    mapQuickFilter: MapQuickFilter;
+    timePeriod: string;
+  },
+  crosshairFilters: {
+    selectedHeroes: [],
+    selectedTags: [],
+    currentSort: SortType.LAST_UPDATED,
+    filterMode: "include",
+    searchQuery: "",
+  } satisfies CrosshairFilters,
+  hasCompletedOnboarding: true,
+  pluginSettings: {},
+  scrollPositions: { "/mods": 0 },
+  activeCrosshair: null,
+  activeCrosshairHistory: [],
+  stagedServers: {},
+  lastServerJoin: null,
+  proxyConfig: {
+    enabled: false,
+    protocol: "http",
+    host: "",
+    port: 8080,
+    authEnabled: false,
+    username: "",
+    password: "",
+    noProxy: "",
+  } satisfies ProxyConfig,
+  showOccultGeometry: true,
+  animateOccultGeometry: true,
+};
+
+const seedFromVersion = (version: number, state: unknown) => {
+  memory.clear();
+  memory.set("local-config", JSON.stringify({ state, version }));
+};
+
+const importStoreFreshly = async () => {
+  // Reset the storage module's gate. The store module itself is reused across
+  // tests because zustand's `persist.rehydrate()` rebuilds in-memory state on
+  // each call from the seeded backing store, so we don't need to re-evaluate.
+  const storageModule = await import("./storage");
+  storageModule["__resetForTests"]();
+  const storeModule = await import("./index");
+  return storeModule;
+};
+
+describe("persisted store integration with real production fixture", () => {
+  beforeEach(() => {
+    memory.clear();
+  });
+
+  it("upgrades older profiles and persists groups through the production merge and storage pipeline", async () => {
+    seedFromVersion(15, seededState);
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+    const profileId = createProfileId("default");
+    expect(usePersistedStore.getState().profiles[profileId].modGroups).toEqual(
+      [],
+    );
+    const before = usePersistedStore.getState();
+    expect(before.createModGroup(profileId, "Cosmetics")).not.toBeNull();
+    const groupId =
+      usePersistedStore.getState().profiles[profileId].modGroups?.[0].id;
+    if (!groupId) throw new Error("Group creation failed");
+    usePersistedStore.getState().assignModsToGroup(profileId, ["1"], groupId);
+    usePersistedStore.getState().setModGroupsCollapsed(profileId, true);
+    const { flushPendingWrites } = await import("./storage");
+    await flushPendingWrites();
+    await usePersistedStore.persist.rehydrate();
+    const restored = usePersistedStore.getState();
+    expect(restored.profiles[profileId].modGroups).toEqual([
+      { id: groupId, name: "Cosmetics", modIds: ["1"], collapsed: true },
+    ]);
+    expect(restored.localMods).toEqual(before.localMods);
+    expect(restored.profiles[profileId].enabledMods).toEqual(
+      before.profiles[profileId].enabledMods,
+    );
+    expect(restored.proxyConfig).toEqual(before.proxyConfig);
+  });
+
+  it("defaults update badges on for existing users and persists their choice", async () => {
+    seedFromVersion(15, seededState);
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+    expect(usePersistedStore.getState().showModUpdateBadges).toBe(true);
+    usePersistedStore.getState().setShowModUpdateBadges(false);
+    const { flushPendingWrites } = await import("./storage");
+    await flushPendingWrites();
+    await usePersistedStore.persist.rehydrate();
+    expect(usePersistedStore.getState().showModUpdateBadges).toBe(false);
+    usePersistedStore.getState().setShowModUpdateBadges(true);
+  });
+
+  it("keeps segmented downloads off for existing users and persists their choice", async () => {
+    seedFromVersion(15, seededState);
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+    expect(usePersistedStore.getState().segmentedDownloads).toBe(false);
+    const { flushPendingWrites } = await import("./storage");
+    for (const enabled of [true, false]) {
+      usePersistedStore.getState().setSegmentedDownloads(enabled);
+      await flushPendingWrites();
+      await usePersistedStore.persist.rehydrate();
+      expect(usePersistedStore.getState().segmentedDownloads).toBe(enabled);
+    }
+  });
+
+  it("upgrading from v15 with populated state preserves all user-set settings", async () => {
+    seedFromVersion(15, seededState);
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+
+    const s = usePersistedStore.getState();
+
+    // Every field that the buggy unconditional-assign migration steps would
+    // have clobbered on the upgrade from v15 -> v18 must survive.
+    expect(s.proxyConfig).toEqual(seededState.proxyConfig);
+    expect(s.fileserverPreference).toBe(seededState.fileserverPreference);
+    expect(s.nsfwSettings).toEqual(seededState.nsfwSettings);
+    const {
+      audioQuickFilter: _audioQuickFilter,
+      mapQuickFilter: _mapQuickFilter,
+      timePeriod: _timePeriod,
+      ...seededModsFilters
+    } = seededState.modsFilters;
+    expect(s.modsFilters).toEqual({
+      ...seededModsFilters,
+      contentType: "mod",
+      showFavoritesOnly: false,
+      nsfwOnly: false,
+      updatedFilter: { period: "any", from: "", to: "" },
+      addedFilter: { period: "any", from: "", to: "" },
+    });
+    expect(s.crosshairFilters).toEqual(seededState.crosshairFilters);
+    expect(s.linuxGpuOptimization).toBe("auto");
+    expect(s.backupMode).toBe(seededState.backupMode);
+    expect(s.maxBackupCount).toBe(seededState.maxBackupCount);
+    expect(s.showOccultGeometry).toBe(seededState.showOccultGeometry);
+    expect(s.animateOccultGeometry).toBe(seededState.animateOccultGeometry);
+    expect(s.gamePath).toBe(seededState.gamePath);
+
+    // Local mod and profile mod arrays survive the migration with their length.
+    expect(s.localMods.length).toBe(seededState.localMods.length);
+    const profile = s.profiles[createProfileId("default")];
+    expect(profile).toBeDefined();
+    expect(profile?.mods.length).toBe(seededState.profiles.default.mods.length);
+  });
+
+  it("deep merge picks up new defaults inside opted-in nested objects (proxyConfig)", async () => {
+    // Simulate a persisted state that was written before `noProxy` existed.
+    const partialProxy = { ...seededState.proxyConfig } as Record<
+      string,
+      unknown
+    >;
+    delete partialProxy.noProxy;
+    seedFromVersion(19, {
+      ...seededState,
+      proxyConfig: partialProxy,
+    });
+
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+
+    const merged = usePersistedStore.getState().proxyConfig;
+    // Existing seeded fields are preserved.
+    expect(merged.enabled).toBe(false);
+    expect(merged.protocol).toBe("http");
+    // Missing field picks up its default.
+    expect(merged.noProxy).toBe("");
+  });
+
+  it("malformed state.profiles does not nuke other persisted keys", async () => {
+    seedFromVersion(18, {
+      ...seededState,
+      profiles: "not-an-object", // intentionally corrupt
+    });
+
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+
+    const s = usePersistedStore.getState();
+    expect(s.gamePath).toBe(seededState.gamePath);
+    expect(s.crosshairsEnabled).toBe(true);
+    expect(s.proxyConfig).toEqual(seededState.proxyConfig);
+    // profiles falls back to whatever the merge produces; either the corrupt
+    // value (if shallow) or default. Either way, the rest of state survives,
+    // which is the bug we are fixing.
+  });
+
+  it("v18->v19 step adds heroParserIntervalSeconds without touching other fields", async () => {
+    seedFromVersion(18, seededState);
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+
+    const s = usePersistedStore.getState() as unknown as Record<
+      string,
+      unknown
+    >;
+    expect(s.heroParserIntervalSeconds).toBe(30);
+    expect(s.proxyConfig).toEqual(seededState.proxyConfig);
+  });
+
+  it("v22->v23 step adds telemetrySettings for users who lack it", async () => {
+    const stateWithoutTelemetry = { ...seededState } as Record<string, unknown>;
+    delete stateWithoutTelemetry.telemetrySettings;
+    seedFromVersion(22, stateWithoutTelemetry);
+
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+
+    const s = usePersistedStore.getState();
+    expect(s.telemetrySettings).toEqual({
+      analyticsEnabled: false,
+      hasSeenTelemetryPrompt: false,
+    });
+  });
+
+  it("v22->v23 step preserves existing telemetrySettings", async () => {
+    const stateWithTelemetry = {
+      ...seededState,
+      telemetrySettings: {
+        analyticsEnabled: true,
+        hasSeenTelemetryPrompt: true,
+      },
+    };
+    seedFromVersion(22, stateWithTelemetry);
+
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+
+    const s = usePersistedStore.getState();
+    expect(s.telemetrySettings).toEqual({
+      analyticsEnabled: true,
+      hasSeenTelemetryPrompt: true,
+    });
+  });
+});
+
+describe("V1 active profile upgrade", () => {
+  it("keeps three installed mods when enabling a fourth after hydration", async () => {
+    const localMods = ["1", "2", "3", "4"].map((remoteId, index) =>
+      Object.assign({}, seededState.localMods[0], {
+        id: `mod_${remoteId}`,
+        remoteId,
+        status: index < 3 ? ModStatus.Installed : ModStatus.Downloaded,
+        installedVpks: index < 3 ? [`pak0${remoteId}_dir.vpk`] : [],
+      }),
+    );
+    const inactive = {
+      ...seededState.profiles.default,
+      id: "secondary",
+      mods: [],
+    };
+    seedFromVersion(25, {
+      ...seededState,
+      localMods,
+      profiles: {
+        default: {
+          ...seededState.profiles.default,
+          mods: localMods.map((mod, index) =>
+            Object.assign({}, mod, {
+              status: index < 3 ? "downloaded" : "downloading",
+              installedVpks: [],
+            }),
+          ),
+        },
+        secondary: inactive,
+      },
+    });
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+    const state = usePersistedStore.getState();
+    expect(state.profiles[createProfileId("default")].mods).toEqual(
+      state.localMods,
+    );
+    state.setModStatus("4", ModStatus.Installing);
+    expect(usePersistedStore.getState().localMods[3].status).toBe(
+      ModStatus.Installing,
+    );
+    state.setInstalledVpks("4", ["pak04_dir.vpk"]);
+    state.setModStatus("4", ModStatus.Installed);
+    const after = usePersistedStore.getState();
+    expect(after.localMods.map((mod) => mod.status)).toEqual([
+      ModStatus.Installed,
+      ModStatus.Installed,
+      ModStatus.Installed,
+      ModStatus.Installed,
+    ]);
+    expect(
+      after.localMods
+        .slice(0, 3)
+        .map(({ remoteId, status, installedVpks }) => ({
+          remoteId,
+          status,
+          installedVpks,
+        })),
+    ).toEqual(
+      localMods.slice(0, 3).map(({ remoteId, status, installedVpks }) => ({
+        remoteId,
+        status,
+        installedVpks,
+      })),
+    );
+    expect(after.profiles[createProfileId("default")].mods).toEqual(
+      after.localMods,
+    );
+    expect(after.profiles[createProfileId("secondary")].mods).toEqual([]);
+  });
+});
+
+describe("missing active profile", () => {
+  const library = ["1", "2"].map((remoteId) =>
+    Object.assign({}, seededState.localMods[0], {
+      id: `mod_${remoteId}`,
+      remoteId,
+      status: ModStatus.Downloading,
+    }),
+  );
+  const otherProfile = {
+    ...seededState.profiles.default,
+    id: "profile_2",
+    isDefault: false,
+    folderName: "profile_2_other",
+    mods: [],
+  };
+
+  it("hands the visible library to the default profile so status writes land", async () => {
+    const { LATEST_VERSION } = await import("./migrate");
+    seedFromVersion(LATEST_VERSION, {
+      ...seededState,
+      localMods: library,
+      profiles: {
+        default: seededState.profiles.default,
+        profile_2: otherProfile,
+      },
+      activeProfileId: "profile_deleted",
+    });
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+
+    const state = usePersistedStore.getState();
+    expect(state.activeProfileId).toBe(createProfileId("default"));
+    expect(state.profiles[createProfileId("default")].mods).toEqual(
+      state.localMods,
+    );
+    expect(state.profiles[createProfileId("profile_2")].mods).toEqual([]);
+
+    state.setModStatus("1", ModStatus.FailedToDownload);
+    expect(usePersistedStore.getState().localMods[0].status).toBe(
+      ModStatus.FailedToDownload,
+    );
+  });
+
+  it("recreates the default profile when it is gone as well", async () => {
+    const { LATEST_VERSION } = await import("./migrate");
+    seedFromVersion(LATEST_VERSION, {
+      ...seededState,
+      localMods: library,
+      profiles: { profile_2: otherProfile },
+      activeProfileId: "profile_deleted",
+    });
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+
+    const state = usePersistedStore.getState();
+    const defaultProfile = state.profiles[createProfileId("default")];
+    expect(state.activeProfileId).toBe(createProfileId("default"));
+    expect(defaultProfile.isDefault).toBe(true);
+    expect(defaultProfile.mods).toEqual(state.localMods);
+    expect(state.profiles[createProfileId("profile_2")]).toBeDefined();
+  });
+});
+
+describe("NSFW choice reset", () => {
+  it("clears show and hide choices while preserving global NSFW settings", async () => {
+    seedFromVersion(15, seededState);
+    const { usePersistedStore } = await importStoreFreshly();
+    await usePersistedStore.persist.rehydrate();
+    const settings = usePersistedStore.getState().nsfwSettings;
+    usePersistedStore.getState().setPerItemNSFWOverride("653713", true);
+    usePersistedStore.getState().setPerItemNSFWOverride("another-mod", false);
+
+    usePersistedStore.getState().clearPerItemNSFWOverrides();
+
+    expect(usePersistedStore.getState().perItemNSFWOverrides).toEqual({});
+    expect(
+      usePersistedStore.getState().getPerItemNSFWOverride("653713"),
+    ).toBeUndefined();
+    expect(usePersistedStore.getState().nsfwSettings).toEqual(settings);
+    await usePersistedStore.persist.rehydrate();
+    expect(usePersistedStore.getState().perItemNSFWOverrides).toEqual({});
+  });
+});

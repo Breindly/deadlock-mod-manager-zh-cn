@@ -1,0 +1,8 @@
+User-agent: *
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /dashboard
+Disallow: /login
+Disallow: /auth/
+
+Sitemap: https://deadlockmods.app/sitemap.xml

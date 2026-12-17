@@ -1,0 +1,135 @@
+volumes:
+  database:
+    driver: local
+  redis_data:
+    driver: local
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    container_name: turborepo_postgres
+    shm_size: 128mb
+    ports:
+      - "5435:5432"
+    environment:
+      POSTGRES_USER: turborepo
+      POSTGRES_PASSWORD: 123456789
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    container_name: deadlock_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: deadlock_api
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://turborepo:123456789@postgres:5432/turborepo
+      REDIS_URL: redis://redis:6379
+      SENTRY_DSN: https://68ca3d16310ec3b252293d44ecf5fe21@o84215.ingest.us.sentry.io/4508546052915200
+    depends_on:
+      - postgres
+      - redis
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: deadlock_worker
+    restart: unless-stopped
+    # Replaces the image ENTRYPOINT; a `command:` override would append to it.
+    entrypoint: ["pnpm", "start:worker"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9001/health/live"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    ports:
+      - "9001:9001"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://turborepo:123456789@postgres:5432/turborepo
+      REDIS_URL: redis://redis:6379
+      SENTRY_DSN: https://68ca3d16310ec3b252293d44ecf5fe21@o84215.ingest.us.sentry.io/4508546052915200
+    depends_on:
+      - postgres
+      - redis
+
+  mirror-service:
+    build:
+      context: .
+      dockerfile: apps/mirror-service/Dockerfile
+    container_name: deadlock_mirror_service
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://turborepo:123456789@postgres:5432/turborepo
+      REDIS_URL: redis://redis:6379
+      SENTRY_DSN: ""
+    depends_on:
+      - postgres
+      - redis
+
+  bot:
+    build:
+      context: .
+      dockerfile: apps/bot/Dockerfile
+    container_name: deadlock_bot
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://turborepo:123456789@postgres:5432/turborepo
+      REDIS_URL: redis://redis:6379
+      SENTRY_DSN: https://68ca3d16310ec3b252293d44ecf5fe21@o84215.ingest.us.sentry.io/4508546052915200
+      BOT_TOKEN: ${BOT_TOKEN}
+      BOT_ENABLED: ${BOT_ENABLED:-false}
+      STATUS_CHANNEL_ID: ${STATUS_CHANNEL_ID:-1322369714701205543}
+      STATUS_MESSAGE_ID: ${STATUS_MESSAGE_ID:-1417226755894284368}
+      STATUS_URL: ${STATUS_URL:-https://status.deadlockmods.app/}
+      STATUS_INTERVAL_MIN: ${STATUS_INTERVAL_MIN:-5}
+      STATUS_SELECTOR: ${STATUS_SELECTOR:-main}
+      STATUS_PIN: ${STATUS_PIN:-true}
+      STATUS_ENABLED: ${STATUS_ENABLED:-true}
+      FORUM_CHANNEL_ID: ${FORUM_CHANNEL_ID:-1412799289301925908}
+    depends_on:
+      - postgres
+      - redis
+
+  www:
+    build:
+      context: .
+      dockerfile: apps/www/Dockerfile
+    container_name: deadlock_www
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      VITE_SERVER_URL: ${VITE_SERVER_URL:-http://localhost:9000}
+      VITE_GA_MEASUREMENT_ID: ${VITE_GA_MEASUREMENT_ID:-}
+      VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+    depends_on:
+      - api

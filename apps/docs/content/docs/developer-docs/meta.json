@@ -1,0 +1,21 @@
+{
+  "title": "Developer Documentation",
+  "description": "Development setup, architecture, and contribution guidelines",
+  "pages": [
+    "index",
+    "development-setup",
+    "nix-development",
+    "project-structure",
+    "architecture",
+    "domain-model",
+    "mod-interchange",
+    "performance-catalog",
+    "mod-compatibility",
+    "auth-service",
+    "mirror-service",
+    "apt-repository",
+    "plugins",
+    "contributing",
+    "api-reference"
+  ]
+}

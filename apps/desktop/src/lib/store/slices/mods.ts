@@ -1,0 +1,972 @@
+import type { ModDto } from "@deadlock-mods/shared";
+import type { StateCreator } from "zustand";
+import { SortType } from "@/lib/constants";
+import { nextSlowSince } from "@/lib/download/health";
+import logger from "@/lib/logger";
+import { reorderFiles } from "@/lib/mods/vpk-load-order";
+import { ModStatusStateMachine } from "@/lib/state-machines/mod-status";
+import {
+  type AnalyzeAddonsResult,
+  type DownloadFailure,
+  type DownloadSource,
+  type LocalMod,
+  type ModDownloadItem,
+  type ModFileTree,
+  ModStatus,
+  type Progress,
+  type UpdateProgress,
+} from "@/types/mods";
+import type { ProfileId } from "@/types/profiles";
+import type { State } from "..";
+import {
+  applyToModsAndAllProfiles,
+  applyToModsInProfile,
+} from "../utils/mod-slice";
+
+export type ModProgress = {
+  percentage: number;
+  speed?: number;
+  source?: DownloadSource;
+  /** Epoch ms since the speed has been below the slow threshold. */
+  slowSince?: number;
+  failure?: DownloadFailure;
+};
+
+export type HeroDetectionProgress = {
+  status: "idle" | "scanning";
+  current: number;
+  total: number;
+  currentModName: string | null;
+};
+
+export type IdentityMigration = {
+  from: string;
+  to: string;
+};
+
+export type ModsState = {
+  localMods: LocalMod[];
+  modProgress: Record<string, ModProgress>;
+  batchUpdateProgress: UpdateProgress | null;
+  defaultSort: SortType;
+  /**
+   * Mods the user took off a hero's list on the Hero Skins page. They stay in
+   * the library and can be put back from there, they are just not listed.
+   */
+  hiddenHeroMods: Record<string, true>;
+  /** Re-rolls the skin of every hero with a pool on each modded launch. */
+  skinRandomizerEnabled: boolean;
+  /** Skins in their hero's randomizer pool, by remoteId. */
+  randomizerSkins: Record<string, true>;
+  /** Heroes whose default look is one of the randomizer's outcomes. */
+  randomizerDefaultHeroes: Record<string, true>;
+  pendingIdentityMigrations: IdentityMigration[];
+  // Analysis dialog state
+  analysisResult: AnalyzeAddonsResult | null;
+  analysisDialogOpen: boolean;
+  // Hero detection state (ephemeral)
+  heroDetection: HeroDetectionProgress;
+
+  setDefaultSort: (sortType: SortType) => void;
+  addLocalMod: (
+    mod: ModDto,
+    additional?: Partial<LocalMod>,
+    profileId?: ProfileId,
+  ) => void;
+  addIdentifiedLocalMod: (
+    mod: ModDto,
+    filePath: string,
+    markAsInstalled?: boolean,
+  ) => void;
+  removeMod: (remoteId: string, profileId?: ProfileId) => void;
+  setMods: (mods: LocalMod[]) => void;
+  setModStatus: (
+    remoteId: string,
+    status: ModStatus,
+    profileId?: ProfileId,
+  ) => void;
+  setModProgress: (remoteId: string, progress: Progress) => void;
+  patchModProgress: (remoteId: string, patch: Partial<ModProgress>) => void;
+  /** Records a finished update, so update checks compare against now. */
+  markModUpdated: (
+    remoteId: string,
+    profileId?: ProfileId,
+    status?: ModStatus.Installed | ModStatus.Downloaded,
+    filesUpdatedAt?: ModDto["filesUpdatedAt"],
+  ) => void;
+  /** Restores the previous enablement when an update is interrupted. */
+  restoreInterruptedUpdates: (
+    remoteIds: ReadonlySet<string>,
+    profileId?: ProfileId,
+    previousStatuses?: ReadonlyMap<string, ModStatus>,
+  ) => void;
+  setBatchUpdateProgress: (progress: UpdateProgress | null) => void;
+  clearMods: () => void;
+  nukeModsState: (keepRemoteIds: string[], profileId?: ProfileId) => void;
+  setInstalledVpks: (
+    remoteId: string,
+    vpks: string[],
+    fileTree?: ModFileTree,
+    profileId?: ProfileId,
+  ) => void;
+  setSelectedDownloads: (
+    remoteId: string,
+    downloads: ModDownloadItem[],
+    profileId?: ProfileId,
+  ) => void;
+  setModDownloads: (
+    remoteId: string,
+    downloads: ModDownloadItem[],
+    profileId?: ProfileId,
+  ) => void;
+  setActiveVariantArchive: (
+    remoteId: string,
+    archiveName: string,
+    profileId?: ProfileId,
+  ) => void;
+  skipModUpdate: (
+    remoteId: string,
+    updatedAt: number,
+    profileId?: ProfileId,
+  ) => void;
+  getModProgress: (remoteId: string) => ModProgress | undefined;
+  setAnalysisResult: (result: AnalyzeAddonsResult | null) => void;
+  setAnalysisDialogOpen: (open: boolean) => void;
+  clearAnalysisDialog: () => void;
+  setModOrder: (remoteId: string, order: number, profileId?: ProfileId) => void;
+  reorderMods: (orderedRemoteIds: string[], profileId?: ProfileId) => void;
+  updateModVpksAfterReorder: (
+    vpkMappings: Array<[string, string[]]>,
+    profileId?: ProfileId,
+  ) => void;
+  setModFileOrder: (remoteId: string, orderedNames: string[]) => void;
+  getOrderedMods: () => LocalMod[];
+  getNextInstallOrder: () => number;
+  migrateLegacyMods: () => void;
+  setDetectedHero: (
+    remoteId: string,
+    hero: string | null,
+    usesCriticalPaths?: boolean,
+  ) => void;
+  setHeroOverride: (
+    remoteId: string,
+    heroOverride: string | null | undefined,
+  ) => void;
+  clearAllDetectedHeroes: () => void;
+  setHeroDetection: (progress: Partial<HeroDetectionProgress>) => void;
+  hideHeroMod: (remoteId: string) => void;
+  restoreHeroMod: (remoteId: string) => void;
+  setSkinRandomizerEnabled: (enabled: boolean) => void;
+  setRandomizerSkins: (remoteIds: string[], included: boolean) => void;
+  setRandomizerDefaultHeroes: (heroes: string[], included: boolean) => void;
+  clearRandomizerSelection: () => void;
+  completeIdentityMigrations: () => void;
+};
+
+export const modsDeepMergeKeys =
+  [] as const satisfies readonly (keyof ModsState)[];
+
+type ModsSliceStore = ModsState &
+  Pick<State, "profiles" | "activeProfileId" | "bumpProfileSyncRevision">;
+
+export const createModsSlice: StateCreator<
+  ModsSliceStore,
+  [],
+  [],
+  ModsState
+> = (set, get) => ({
+  localMods: [],
+  modProgress: {},
+  batchUpdateProgress: null,
+  hiddenHeroMods: {},
+  skinRandomizerEnabled: false,
+  randomizerSkins: {},
+  randomizerDefaultHeroes: {},
+  pendingIdentityMigrations: [],
+  analysisResult: null,
+  analysisDialogOpen: false,
+  heroDetection: { status: "idle", current: 0, total: 0, currentModName: null },
+
+  completeIdentityMigrations: () => set({ pendingIdentityMigrations: [] }),
+
+  defaultSort: SortType.LAST_UPDATED,
+  setDefaultSort: (sortType: SortType) => set({ defaultSort: sortType }),
+  addLocalMod: (mod, additional, requestedProfileId) => {
+    get().bumpProfileSyncRevision(requestedProfileId ?? get().activeProfileId);
+    set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      const profile = state.profiles[profileId];
+      const profileMods = profile?.mods ?? state.localMods;
+
+      const existing = profileMods.find((m) => m.remoteId === mod.remoteId);
+      if (existing && !existing.metadataPending) {
+        return state;
+      }
+
+      const maxOrder =
+        profileMods.length > 0
+          ? Math.max(...profileMods.map((m) => m.installOrder ?? -1))
+          : -1;
+      const installOrder =
+        additional?.installOrder ?? existing?.installOrder ?? maxOrder + 1;
+
+      const effectiveStatus = additional?.status ?? ModStatus.Downloading;
+      const newMod = {
+        ...existing,
+        ...mod,
+        status: ModStatus.Downloading,
+        installOrder,
+        ...additional,
+        metadataPending: false,
+        downloadedAt:
+          additional?.downloadedAt ??
+          (effectiveStatus !== ModStatus.Downloading ? new Date() : undefined),
+        selectedDownloads: additional?.selectedDownloads,
+      };
+
+      const nextMods = existing
+        ? profileMods.map((item) => (item === existing ? newMod : item))
+        : [...profileMods, newMod];
+      if (profile) {
+        return {
+          localMods:
+            state.activeProfileId === profileId ? nextMods : state.localMods,
+          profiles: {
+            ...state.profiles,
+            [profileId]: { ...profile, mods: nextMods },
+          },
+        };
+      }
+
+      return {
+        localMods: nextMods,
+      };
+    });
+  },
+
+  addIdentifiedLocalMod: (mod, filePath, markAsInstalled = true) =>
+    set((state) => {
+      logger
+        .withMetadata({
+          modId: mod.id,
+          remoteId: mod.remoteId,
+          name: mod.name,
+          filePath,
+          markAsInstalled,
+          existingModCount: state.localMods.length,
+        })
+        .info("Adding identified local mod");
+
+      if (state.localMods.some((m) => m.remoteId === mod.remoteId)) {
+        logger
+          .withMetadata({ remoteId: mod.remoteId })
+          .info("Mod already exists in store, skipping");
+        return state;
+      }
+
+      const maxOrder =
+        state.localMods.length > 0
+          ? Math.max(...state.localMods.map((m) => m.installOrder ?? -1))
+          : -1;
+
+      const fileName = filePath.split(/[\\/]/).pop() || filePath;
+      const newMod = {
+        ...mod,
+        status: markAsInstalled ? ModStatus.Installed : ModStatus.Downloaded,
+        downloadedAt: new Date(),
+        installedVpks: markAsInstalled ? [fileName] : [],
+        installOrder: markAsInstalled ? maxOrder + 1 : undefined,
+        installedFileTree:
+          markAsInstalled && filePath
+            ? {
+                files: [
+                  {
+                    name: fileName,
+                    path: fileName,
+                    size: 0,
+                    is_selected: true,
+                    archive_name: "",
+                  },
+                ],
+                total_files: 1,
+                has_multiple_files: false,
+              }
+            : undefined,
+      };
+
+      logger
+        .withMetadata({
+          modId: newMod.id,
+          remoteId: newMod.remoteId,
+          name: newMod.name,
+        })
+        .info("Adding new mod to store and enabling in current profile");
+
+      const { activeProfileId, profiles } = state;
+      const currentProfile = profiles[activeProfileId];
+
+      if (currentProfile) {
+        const profileEntry = {
+          remoteId: mod.remoteId,
+          enabled: true,
+          lastModified: new Date(),
+        };
+
+        const updatedProfile = {
+          ...currentProfile,
+          enabledMods: {
+            ...currentProfile.enabledMods,
+            [mod.remoteId]: profileEntry,
+          },
+          mods: [...currentProfile.mods, newMod],
+        };
+
+        return {
+          localMods: [...state.localMods, newMod],
+          profiles: {
+            ...state.profiles,
+            [activeProfileId]: updatedProfile,
+          },
+        };
+      }
+
+      return {
+        localMods: [...state.localMods, newMod],
+      };
+    }),
+
+  setModStatus: (remoteId, status, requestedProfileId) => {
+    const state = get();
+    const profileId = requestedProfileId ?? state.activeProfileId;
+    const mod = state.profiles[profileId]?.mods.find(
+      (candidate) => candidate.remoteId === remoteId,
+    );
+    if (!mod) {
+      logger.withMetadata({ remoteId }).error("Mod not found");
+      return;
+    }
+    const validateStatus = ModStatusStateMachine.validateTransition(
+      mod.status,
+      status,
+    );
+
+    if (validateStatus.isErr()) {
+      logger
+        .withMetadata({ remoteId, status })
+        .withError(validateStatus.error)
+        .error("Invalid status transition");
+      return;
+    }
+
+    get().bumpProfileSyncRevision(profileId);
+    return set((state) =>
+      applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) => {
+          if (mod.remoteId !== remoteId) return mod;
+          return {
+            ...mod,
+            status,
+            downloadedAt:
+              (status === ModStatus.Downloaded &&
+                mod.status !== ModStatus.Installed) ||
+              (status === ModStatus.Installed && !mod.downloadedAt)
+                ? new Date()
+                : mod.downloadedAt,
+          };
+        }),
+      ),
+    );
+  },
+
+  markModUpdated: (
+    remoteId,
+    requestedProfileId,
+    status = ModStatus.Installed,
+    filesUpdatedAt,
+  ) => {
+    const profileId = requestedProfileId ?? get().activeProfileId;
+    get().bumpProfileSyncRevision(profileId);
+    set((state) =>
+      applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) =>
+          mod.remoteId === remoteId
+            ? {
+                ...mod,
+                downloadedAt: new Date(),
+                status,
+                filesUpdatedAt: filesUpdatedAt ?? mod.filesUpdatedAt,
+              }
+            : mod,
+        ),
+      ),
+    );
+  },
+
+  restoreInterruptedUpdates: (
+    remoteIds,
+    requestedProfileId,
+    previousStatuses,
+  ) => {
+    const profileId = requestedProfileId ?? get().activeProfileId;
+    set((state) =>
+      applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) =>
+          remoteIds.has(mod.remoteId) &&
+          (mod.status === ModStatus.Downloading ||
+            mod.status === ModStatus.Extracting)
+            ? {
+                ...mod,
+                status:
+                  previousStatuses?.get(mod.remoteId) ?? ModStatus.Installed,
+              }
+            : mod,
+        ),
+      ),
+    );
+  },
+
+  removeMod: (remoteId, requestedProfileId) => {
+    get().bumpProfileSyncRevision(requestedProfileId ?? get().activeProfileId);
+    set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      const isActive = profileId === state.activeProfileId;
+      const newProgress = { ...state.modProgress };
+      delete newProgress[remoteId];
+      // Dropped along with the mod, so re-downloading it does not come back
+      // already hidden from its hero.
+      const { [remoteId]: _hidden, ...hiddenHeroMods } = state.hiddenHeroMods;
+
+      const currentProfile = state.profiles[profileId];
+
+      if (currentProfile) {
+        const { [remoteId]: _removed, ...remainingEnabledMods } =
+          currentProfile.enabledMods ?? {};
+
+        const updatedProfile = {
+          ...currentProfile,
+          mods: currentProfile.mods.filter((mod) => mod.remoteId !== remoteId),
+          enabledMods: remainingEnabledMods,
+          modGroups: currentProfile.modGroups?.map((group) =>
+            group.modIds.includes(remoteId)
+              ? {
+                  id: group.id,
+                  name: group.name,
+                  collapsed: group.collapsed,
+                  modIds: group.modIds.filter((id) => id !== remoteId),
+                }
+              : group,
+          ),
+        };
+
+        return {
+          localMods:
+            state.activeProfileId === profileId
+              ? state.localMods.filter((mod) => mod.remoteId !== remoteId)
+              : state.localMods,
+          modProgress: isActive ? newProgress : state.modProgress,
+          hiddenHeroMods: isActive ? hiddenHeroMods : state.hiddenHeroMods,
+          profiles: {
+            ...state.profiles,
+            [profileId]: updatedProfile,
+          },
+        };
+      }
+
+      if (!isActive) return state;
+      return {
+        localMods: state.localMods.filter((mod) => mod.remoteId !== remoteId),
+        modProgress: newProgress,
+        hiddenHeroMods,
+      };
+    });
+  },
+
+  setMods: (mods) => set({ localMods: mods }),
+
+  clearMods: () => {
+    get().bumpProfileSyncRevision(get().activeProfileId);
+    set((state) => {
+      const currentProfile = state.profiles[state.activeProfileId];
+
+      return {
+        localMods: [],
+        modProgress: {},
+        hiddenHeroMods: {},
+        profiles: currentProfile
+          ? {
+              ...state.profiles,
+              [state.activeProfileId]: {
+                ...currentProfile,
+                mods: [],
+                enabledMods: {},
+                modGroups: currentProfile.modGroups?.map((group) =>
+                  group.modIds.length > 0
+                    ? {
+                        id: group.id,
+                        name: group.name,
+                        collapsed: group.collapsed,
+                        modIds: [],
+                      }
+                    : group,
+                ),
+              },
+            }
+          : state.profiles,
+      };
+    });
+  },
+
+  nukeModsState: (keepRemoteIds, requestedProfileId) => {
+    get().bumpProfileSyncRevision(requestedProfileId ?? get().activeProfileId);
+    return set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      const isActive = profileId === state.activeProfileId;
+      const keep = new Set(keepRemoteIds);
+      const profile = state.profiles[profileId];
+      const profileMods = profile?.mods ?? state.localMods;
+      const nextProfileMods = profileMods.filter((mod) =>
+        keep.has(mod.remoteId),
+      );
+      const localMods =
+        state.activeProfileId === profileId ? nextProfileMods : state.localMods;
+      const hiddenHeroMods = isActive
+        ? Object.fromEntries(
+            Object.entries(state.hiddenHeroMods).filter(([remoteId]) =>
+              keep.has(remoteId),
+            ),
+          )
+        : state.hiddenHeroMods;
+      const modProgress = isActive ? {} : state.modProgress;
+
+      logger
+        .withMetadata({
+          profileId,
+          removed: profileMods.length - nextProfileMods.length,
+          kept: nextProfileMods.length,
+        })
+        .info("Nuking mods state");
+
+      if (!profile) {
+        return { localMods, modProgress, hiddenHeroMods };
+      }
+
+      return {
+        localMods,
+        modProgress,
+        hiddenHeroMods,
+        profiles: {
+          ...state.profiles,
+          [profileId]: {
+            ...profile,
+            mods: nextProfileMods,
+            modGroups: profile.modGroups?.map((group) => ({
+              ...group,
+              modIds: group.modIds.filter((id) => keep.has(id)),
+            })),
+            enabledMods: Object.fromEntries(
+              Object.entries(profile.enabledMods).filter(([remoteId]) =>
+                keep.has(remoteId),
+              ),
+            ),
+          },
+        },
+      };
+    });
+  },
+
+  setModProgress: (remoteId, progress) =>
+    set((state) => {
+      const previous = state.modProgress[remoteId];
+      return {
+        modProgress: {
+          ...state.modProgress,
+          [remoteId]: {
+            percentage: progress?.percentage ?? 0,
+            speed: progress?.transferSpeed,
+            source: progress?.source ?? previous?.source,
+            slowSince: nextSlowSince(
+              previous?.slowSince,
+              progress?.transferSpeed ?? 0,
+              Date.now(),
+            ),
+          },
+        },
+      };
+    }),
+
+  patchModProgress: (remoteId, patch) =>
+    set((state) => ({
+      modProgress: {
+        ...state.modProgress,
+        [remoteId]: {
+          ...(state.modProgress[remoteId] ?? { percentage: 0 }),
+          ...patch,
+        },
+      },
+    })),
+
+  setBatchUpdateProgress: (progress) => set({ batchUpdateProgress: progress }),
+
+  getModProgress: (remoteId) => get().modProgress[remoteId],
+
+  setInstalledVpks: (remoteId, vpks, fileTree, requestedProfileId) => {
+    get().bumpProfileSyncRevision(requestedProfileId ?? get().activeProfileId);
+    return set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      return applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) =>
+          mod.remoteId !== remoteId
+            ? mod
+            : {
+                ...mod,
+                status: vpks.length > 0 ? ModStatus.Installed : mod.status,
+                installedVpks: vpks,
+                installedFileTree: fileTree,
+                // Freshly installed VPKs replace whatever had gone missing.
+                missingVpks: vpks.length > 0 ? [] : mod.missingVpks,
+              },
+        ),
+      );
+    });
+  },
+
+  setSelectedDownloads: (remoteId, downloads, requestedProfileId) =>
+    set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      return applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) =>
+          mod.remoteId === remoteId
+            ? { ...mod, selectedDownloads: downloads }
+            : mod,
+        ),
+      );
+    }),
+
+  setModDownloads: (remoteId, downloads, requestedProfileId) =>
+    set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      return applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) =>
+          mod.remoteId === remoteId ? { ...mod, downloads } : mod,
+        ),
+      );
+    }),
+
+  setActiveVariantArchive: (remoteId, archiveName, requestedProfileId) =>
+    set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      return applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) =>
+          mod.remoteId === remoteId
+            ? { ...mod, activeVariantArchive: archiveName }
+            : mod,
+        ),
+      );
+    }),
+
+  skipModUpdate: (remoteId, updatedAt, requestedProfileId) =>
+    set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      return applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) =>
+          mod.remoteId === remoteId
+            ? { ...mod, skippedUpdateAt: updatedAt }
+            : mod,
+        ),
+      );
+    }),
+
+  setAnalysisResult: (result) => set({ analysisResult: result }),
+  setAnalysisDialogOpen: (open) => set({ analysisDialogOpen: open }),
+  clearAnalysisDialog: () =>
+    set({ analysisResult: null, analysisDialogOpen: false }),
+
+  setModOrder: (remoteId, order, requestedProfileId) => {
+    get().bumpProfileSyncRevision(requestedProfileId ?? get().activeProfileId);
+    set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      return applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) =>
+          mod.remoteId === remoteId ? { ...mod, installOrder: order } : mod,
+        ),
+      );
+    });
+  },
+
+  reorderMods: (orderedRemoteIds, requestedProfileId) => {
+    get().bumpProfileSyncRevision(requestedProfileId ?? get().activeProfileId);
+    set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      return applyToModsInProfile(state, profileId, (mods) =>
+        mods.map((mod) => {
+          const newOrder = orderedRemoteIds.indexOf(mod.remoteId);
+          return {
+            ...mod,
+            installOrder: newOrder >= 0 ? newOrder : mod.installOrder,
+          };
+        }),
+      );
+    });
+  },
+
+  updateModVpksAfterReorder: (vpkMappings, requestedProfileId) => {
+    get().bumpProfileSyncRevision(requestedProfileId ?? get().activeProfileId);
+    set((state) => {
+      const profileId = requestedProfileId ?? state.activeProfileId;
+      logger
+        .withMetadata({
+          mappingsCount: vpkMappings.length,
+          mappings: vpkMappings.map(([remoteId, vpks]) => ({
+            remoteId,
+            vpkCount: vpks.length,
+          })),
+        })
+        .info("Updating mod VPK mappings after reorder");
+
+      const vpkMap = new Map(vpkMappings);
+      const updateMods = (mods: typeof state.localMods) =>
+        mods.map((mod) => {
+          const newVpks = vpkMap.get(mod.remoteId);
+          if (newVpks) {
+            logger
+              .withMetadata({
+                remoteId: mod.remoteId,
+                oldVpks: mod.installedVpks,
+                newVpks,
+              })
+              .info("Updating VPKs for mod");
+            return {
+              ...mod,
+              installedVpks: newVpks,
+            };
+          }
+          return mod;
+        });
+
+      return applyToModsInProfile(state, profileId, updateMods);
+    });
+  },
+
+  setModFileOrder: (remoteId, orderedNames) => {
+    get().bumpProfileSyncRevision(get().activeProfileId);
+    set((state) =>
+      applyToModsInProfile(state, state.activeProfileId, (mods) =>
+        mods.map((mod) =>
+          mod.remoteId === remoteId && mod.installedFileTree
+            ? {
+                ...mod,
+                installedFileTree: {
+                  ...mod.installedFileTree,
+                  files: reorderFiles(
+                    mod.installedFileTree.files,
+                    orderedNames,
+                  ),
+                },
+              }
+            : mod,
+        ),
+      ),
+    );
+  },
+
+  getOrderedMods: () => {
+    const { localMods } = get();
+
+    const installedMods = localMods.filter(
+      (mod) =>
+        mod.status === ModStatus.Installed &&
+        mod.installedVpks &&
+        mod.installedVpks.length > 0,
+    );
+
+    const modsWithOrder = installedMods.map((mod, index) =>
+      Object.assign({}, mod, { installOrder: mod.installOrder ?? index }),
+    );
+
+    return modsWithOrder.sort((a, b) => {
+      if (a.installOrder !== b.installOrder) {
+        return (a.installOrder ?? 999) - (b.installOrder ?? 999);
+      }
+      const dateA = a.downloadedAt ? new Date(a.downloadedAt).getTime() : 0;
+      const dateB = b.downloadedAt ? new Date(b.downloadedAt).getTime() : 0;
+      return dateA - dateB;
+    });
+  },
+
+  getNextInstallOrder: () => {
+    const { localMods } = get();
+    if (localMods.length === 0) return 0;
+
+    const maxOrder = Math.max(
+      ...localMods.map((mod) => mod.installOrder ?? -1),
+    );
+    return maxOrder + 1;
+  },
+
+  migrateLegacyMods: () => {
+    set((state) => {
+      const installedMods = state.localMods.filter(
+        (mod) =>
+          mod.status === ModStatus.Installed &&
+          mod.installedVpks &&
+          mod.installedVpks.length > 0,
+      );
+
+      const needsMigration = installedMods.some(
+        (mod) => mod.installOrder === undefined,
+      );
+
+      if (!needsMigration) {
+        return state;
+      }
+
+      logger
+        .withMetadata({
+          totalMods: state.localMods.length,
+          installedMods: installedMods.length,
+          modsToMigrate: installedMods.filter(
+            (mod) => mod.installOrder === undefined,
+          ).length,
+        })
+        .info("Migrating legacy installed mods without install order");
+
+      const sortedInstalledMods = [...installedMods].sort((a, b) => {
+        const dateA = a.downloadedAt ? new Date(a.downloadedAt).getTime() : 0;
+        const dateB = b.downloadedAt ? new Date(b.downloadedAt).getTime() : 0;
+        return dateA - dateB;
+      });
+
+      const modOrderUpdates = new Map<string, number>();
+      sortedInstalledMods.forEach((mod, index) => {
+        if (mod.installOrder === undefined) {
+          modOrderUpdates.set(mod.remoteId, index);
+        }
+      });
+
+      const migratedMods = state.localMods.map((mod) => {
+        const newOrder = modOrderUpdates.get(mod.remoteId);
+        return {
+          ...mod,
+          installOrder: newOrder !== undefined ? newOrder : mod.installOrder,
+        };
+      });
+
+      logger
+        .withMetadata({ migratedInstalledMods: modOrderUpdates.size })
+        .info("Legacy mod migration completed");
+
+      return {
+        ...state,
+        localMods: migratedMods,
+      };
+    });
+  },
+
+  setDetectedHero: (
+    remoteId: string,
+    hero: string | null,
+    usesCriticalPaths?: boolean,
+  ) =>
+    set((state) => {
+      const updateMods = (mods: LocalMod[]) =>
+        mods.map((mod) =>
+          mod.remoteId === remoteId
+            ? {
+                ...mod,
+                detectedHero: hero,
+                usesCriticalPaths: usesCriticalPaths ?? mod.usesCriticalPaths,
+              }
+            : mod,
+        );
+
+      return applyToModsAndAllProfiles(state, updateMods);
+    }),
+
+  setHeroOverride: (remoteId, heroOverride) =>
+    set((state) => {
+      const updateMods = (mods: LocalMod[]) =>
+        mods.map((mod) => {
+          if (mod.remoteId !== remoteId) return mod;
+
+          if (heroOverride === undefined) {
+            const { heroOverride: _heroOverride, ...nextMod } = mod;
+            return nextMod;
+          }
+
+          return {
+            ...mod,
+            heroOverride,
+          };
+        });
+
+      return applyToModsAndAllProfiles(state, updateMods);
+    }),
+
+  clearAllDetectedHeroes: () =>
+    set((state) => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping
+      const updateMods = (mods: LocalMod[]) =>
+        mods.map((mod) => ({
+          ...mod,
+          detectedHero: undefined,
+        }));
+
+      return applyToModsAndAllProfiles(state, updateMods);
+    }),
+
+  setHeroDetection: (progress) =>
+    set((state) => ({
+      heroDetection: { ...state.heroDetection, ...progress },
+    })),
+
+  hideHeroMod: (remoteId) =>
+    set((state) => ({
+      hiddenHeroMods: { ...state.hiddenHeroMods, [remoteId]: true },
+    })),
+
+  restoreHeroMod: (remoteId) =>
+    set((state) => {
+      const { [remoteId]: _hidden, ...hiddenHeroMods } = state.hiddenHeroMods;
+      return { hiddenHeroMods };
+    }),
+
+  setSkinRandomizerEnabled: (enabled) =>
+    set({ skinRandomizerEnabled: enabled }),
+
+  setRandomizerSkins: (remoteIds, included) =>
+    set((state) => ({
+      randomizerSkins: toggleRecordKeys(
+        state.randomizerSkins,
+        remoteIds,
+        included,
+      ),
+    })),
+
+  setRandomizerDefaultHeroes: (heroes, included) =>
+    set((state) => ({
+      randomizerDefaultHeroes: toggleRecordKeys(
+        state.randomizerDefaultHeroes,
+        heroes,
+        included,
+      ),
+    })),
+
+  clearRandomizerSelection: () =>
+    set({ randomizerSkins: {}, randomizerDefaultHeroes: {} }),
+});
+
+const toggleRecordKeys = (
+  record: Record<string, true>,
+  keys: string[],
+  included: boolean,
+) => {
+  const next = { ...record };
+  for (const key of keys) {
+    if (included) {
+      next[key] = true;
+    } else {
+      delete next[key];
+    }
+  }
+  return next;
+};

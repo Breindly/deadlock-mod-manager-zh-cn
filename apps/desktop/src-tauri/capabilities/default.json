@@ -1,0 +1,89 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the main window",
+  "windows": ["main"],
+  "permissions": [
+    "core:path:default",
+    "core:event:default",
+    "core:window:default",
+    "core:window:allow-close",
+    "core:window:allow-destroy",
+    "core:window:allow-minimize",
+    "core:window:allow-maximize",
+    "core:window:allow-start-dragging",
+    "core:window:allow-toggle-maximize",
+    "core:webview:allow-set-webview-zoom",
+    "core:app:default",
+    "core:image:default",
+    "core:resources:default",
+    "core:menu:default",
+    "core:tray:default",
+    "os:allow-os-type",
+    "os:allow-hostname",
+    "store:default",
+    "process:default",
+    "updater:default",
+    "process:allow-restart",
+    "log:default",
+    "fs:allow-applocaldata-read-recursive",
+    "fs:allow-applocaldata-write-recursive",
+    "fs:allow-applocaldata-meta-recursive",
+    "opener:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "steam://*"
+        }
+      ]
+    },
+    "clipboard-manager:allow-write-text",
+    "deep-link:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "https://gamebanana.com/**"
+        },
+        {
+          "url": "https://*.gamebanana.com/**"
+        },
+        {
+          "url": "https://*.deadlockmods.app/**"
+        },
+        {
+          "url": "https://deadlockmods.app/**"
+        },
+        {
+          "url": "https://*.deadlockmods.com/**"
+        },
+        {
+          "url": "https://api.deadworks.net/**"
+        },
+        {
+          "url": "http://localhost:9000/**"
+        },
+        {
+          "url": "http://localhost:3004/**"
+        },
+        {
+          "url": "https://api.deadlock-api.com/**"
+        },
+        {
+          "url": "https://api.steampowered.com/ISteamNews/**"
+        },
+        {
+          "url": "https://api.github.com/repos/deadlock-mod-manager/deadlock-mod-manager/contributors*"
+        },
+        {
+          "url": "https://1.1.1.1/cdn-cgi/trace"
+        },
+        {
+          "url": "https://www.cloudflare.com/cdn-cgi/trace"
+        }
+      ]
+    },
+    "dialog:default"
+  ]
+}

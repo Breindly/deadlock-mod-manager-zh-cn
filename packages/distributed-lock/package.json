@@ -1,0 +1,17 @@
+{
+  "name": "@deadlock-mods/distributed-lock",
+  "version": "1.0.15",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@deadlock-mods/database": "workspace:*",
+    "@deadlock-mods/logging": "workspace:*",
+    "uuid": "^14.0.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@deadlock-mods/typescript-config": "workspace:*",
+    "@types/uuid": "^10.0.0"
+  }
+}

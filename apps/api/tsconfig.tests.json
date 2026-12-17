@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "emitDeclarationOnly": false,
+    "composite": false,
+    "incremental": false,
+    "types": ["bun"]
+  },
+  "include": [
+    "src/lib/redis-options.test.ts",
+    "src/providers/game-banana/response.test.ts",
+    "src/providers/game-banana/detail.test.ts",
+    "src/providers/game-banana/sync.test.ts",
+    "src/services/github-releases-cache.test.ts",
+    "src/services/github-releases.test.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,101 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+node_modules
+.pnp
+.pnp.js
+
+# testing
+coverage
+.e2e/
+.verify/
+.tmp/
+
+# next.js
+.next/
+out/
+build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# local env files
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+!packages/database/.env
+
+# turbo
+.turbo
+
+# TypeScript build info
+*.tsbuildinfo
+**/.tsbuildinfo
+
+.env
+
+.tauri/updater.key
+
+.claude
+
+.idea/
+
+temp
+target/
+
+.direnv/
+
+.cursor/plans
+.pnpm-store
+
+result
+
+# makepkg build artifacts
+distribution/aur/*/src/
+distribution/aur/*/pkg/
+distribution/aur/*/*.tar.gz
+distribution/aur/*/*.tar.zst
+distribution/aur/*/*.deb
+distribution/aur/*/*.log
+distribution/aur/deadlock-modmanager-git/deadlock-modmanager-git/
+
+# Nix development environment
+.cargo/
+# ...but the desktop crate's cargo config is project configuration, not a Nix artifact.
+!apps/desktop/src-tauri/.cargo/
+.rustup/
+opensrc/
+
+# Auto generated files
+index.mjs
+routeTree.gen.ts
+
+.wtx.kv
+.fallow
+
+.suggestions/
+
+.codex-run/
+
+# Local git worktrees and design critique output
+.worktrees/
+.impeccable/
+
+# Community Chinese/AI toolkit: generated media, caches and local binaries
+/promo-video/audio/
+/promo-video/frames/
+/promo-video/preview/
+/promo-video/render-*.log
+/promo-video/交付/*.mp4
+/community/zh-cn-toolkit/.translation-cache/
+/community/zh-cn-toolkit/**/dist-final/
+/community/zh-cn-toolkit/**/backup/
+/community/zh-cn-toolkit/**/*.exe
+/community/zh-cn-toolkit/**/*.gz

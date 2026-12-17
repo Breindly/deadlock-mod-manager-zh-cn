@@ -1,0 +1,99 @@
+# Dependencies
+node_modules
+**/node_modules
+.pnpm-store
+**/.pnpm-store
+
+# VCS / editors / agents
+.git
+.gitignore
+.gitattributes
+.github
+.vscode
+.idea
+.cursor
+.agents
+.claude
+.codex
+*.swp
+*.swo
+*~
+
+# Environment and secrets — never bake into images
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+.npmrc
+**/.npmrc
+.yarnrc
+.yarnrc.yml
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+**/credentials
+**/credentials.*
+kubeconfig
+**/kubeconfig
+.aws
+.ssh
+.vault-token
+
+# Docs and repo meta (not needed at build time)
+README.md
+**/README.md
+CONTRIBUTING.md
+AI_POLICY.md
+AGENTS.md
+SECURITY.md
+LICENSE
+docs
+apps/docs
+.changeset
+.coderabbit.yaml
+lefthook.yml
+netlify.toml
+
+# Build artifacts / caches
+dist
+**/dist
+build
+**/build
+.turbo
+**/.turbo
+.cache
+**/.cache
+.next
+**/.next
+**/target
+coverage
+**/.nyc_output
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# OS files
+.DS_Store
+**/.DS_Store
+Thumbs.db
+ehthumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Apps not used by service Docker builds
+apps/desktop
+apps/docs
+
+# ...except the release notes and highlight images the www /changelog page reads at build time
+!apps/desktop/CHANGELOG.md
+!apps/desktop/public/whats-new
+!.changeset
